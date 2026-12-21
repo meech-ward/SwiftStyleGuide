@@ -65,7 +65,7 @@ When two windows control the same session, put shared requests and results with 
 
 ### Example of a background owner and a UI reader
 
-This view uses [ImportProgress from the base guide](STYLE_GUIDE.md#observable-state). Reading this particular model requires a hop to the import actor, so the initial placeholder is deliberate. The import already exists and can continue after the view disappears. The view owns its last rendered count. It reads the final count from the owner because the sequence can coalesce changes and end before the last count is displayed.
+This view uses [ImportProgress from the base guide](STYLE_GUIDE.md#observable-state). Reading this particular model requires a hop to the import actor, so the initial placeholder is deliberate. The import already exists and can continue after the view disappears. The view owns its last rendered snapshot. It reads the final count and outcome together because the sequence can coalesce changes and end before the last count is displayed. The [runnable example](Examples/ImportProgress.swift) shows how the same 50 rows can mean success, failure or cancellation.
 
 ```swift
 import SwiftUI
@@ -83,12 +83,12 @@ struct ImportStatus: View {
 @MainActor
 private struct ImportCount: View {
   let progress: ImportProgress
-  @State private var count: Int?
+  @State private var displayed: ImportSnapshot?
 
   var body: some View {
     Group {
-      if let count {
-        Text("Imported \(count) rows")
+      if let displayed {
+        Text(displayed.label)
       }
       else {
         ProgressView("Reading progress")
@@ -98,12 +98,11 @@ private struct ImportCount: View {
       let snapshots = await progress.snapshots()
       for await value in snapshots {
         guard !Task.isCancelled else { return }
-        count = value
+        displayed = value
       }
+      let final = await progress.status
       guard !Task.isCancelled else { return }
-      let finalCount = await progress.completed
-      guard !Task.isCancelled else { return }
-      count = finalCount
+      displayed = final
     }
   }
 }

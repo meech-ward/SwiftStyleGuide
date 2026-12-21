@@ -38,7 +38,7 @@ done
 
 bash Examples/CheckExamples.sh
 # PrintStudio has no external dependencies. All compiler warnings here are ours.
-options=(--package-path "$studio" --scratch-path "$work/studio" -j 2 -Xswiftc -warnings-as-errors)
+options=(--package-path "$studio" --scratch-path "$work/studio" -j 1 -Xswiftc -warnings-as-errors)
 swift test "${options[@]}" 2>&1 | tee "$work/tests"
 grep -Eq 'Test run with ([5-9]|[1-9][0-9]+) tests .*passed' "$work/tests" || {
   echo "Expected at least the five documented PrintStudio tests." >&2

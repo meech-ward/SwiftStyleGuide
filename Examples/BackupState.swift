@@ -21,6 +21,7 @@ nonisolated struct BackupStatus: Sendable, Equatable {
 // Only the worker reports copy outcomes. Any client can read status or request a stop.
 actor Backup {
   private(set) var status: BackupStatus
+  private var copying = false
   private let gate = CopyGate()
   private var listeners: [UUID: AsyncStream<BackupStatus>.Continuation] = [:]
 
@@ -29,30 +30,42 @@ actor Backup {
     status = BackupStatus(total: fileCount)
   }
 
+  deinit {
+    for listener in listeners.values { listener.finish() }
+  }
+
   // Validate and change the state in one actor turn. A screen may be behind.
   func requestStop() -> Bool {
     guard status.phase == .running else { return false }
     gate.close()
-    status.phase = .stopping
+    status.phase = copying ? .stopping : .stopped
     publish()
     return true
   }
 
   // One worker calls this sequentially. A stop can arrive during the copy.
   fileprivate func copyNext(_ copy: @Sendable (CopyGate) async throws -> Bool) async throws {
-    precondition(!status.ended)
+    guard status.phase != .stopped else { return }
+    precondition(!copying && !status.ended)
+    copying = true
+    defer { copying = false }
     let didCopy: Bool
     do {
       didCopy = try await copy(gate)
     }
     catch {
-      status.phase = .failed
+      status.phase = error is CancellationError ? .stopped : .failed
       publish()
       throw error
     }
     if didCopy {
       status.copied += 1
-      if status.copied == status.total { status.phase = .finished }
+      if status.copied == status.total {
+        status.phase = .finished
+      }
+      else if status.phase == .stopping {
+        status.phase = .stopped
+      }
     }
     else {
       precondition(status.phase == .stopping)
@@ -184,14 +197,17 @@ enum Demo {
     for timing in StopTiming.allCases {
       try await run(timing)
     }
+    try await run(.beforeCompletionReport, total: 3)
+    await checkCancellation()
+    await checkOwnerRelease()
     await checkMissingFile()
   }
 
-  private nonisolated static func run(_ timing: StopTiming) async throws {
-    let backup = Backup(fileCount: 2)
+  private nonisolated static func run(_ timing: StopTiming, total: Int = 2) async throws {
+    let backup = Backup(fileCount: total)
     // The owner already has a real status, even before any work or UI subscription.
     let initial = await backup.status
-    precondition(initial.total == 2 && initial.copied == 0 && initial.phase == .running)
+    precondition(initial.total == total && initial.copied == 0 && initial.phase == .running)
     try await backup.copyNext { try await copyTestFile(using: $0) }
 
     // A late subscriber gets the current state. Hold that frame while work proceeds.
@@ -200,11 +216,11 @@ enum Demo {
     precondition(shown.copied == 1 && shown.phase == .running)
 
     // Place the stop on either side of approval and completion without sleeps.
-    if timing == .beforeApproval {
-      let accepted = await backup.requestStop()
-      precondition(accepted)
-    }
     try await backup.copyNext { gate in
+      if timing == .beforeApproval {
+        let accepted = await backup.requestStop()
+        precondition(accepted)
+      }
       let copied = try await copyTestFile(using: gate)
       if timing == .beforeCompletionReport {
         let accepted = await backup.requestStop()
@@ -218,10 +234,32 @@ enum Demo {
     let end = await screen.next()
     let canStillStop = await backup.requestStop()
     precondition(!canStillStop && nextFrame == actual && end == nil)
-    let stopped = timing == .beforeApproval
+    let stopped = timing == .beforeApproval || total > 2
     precondition(actual.phase == (stopped ? .stopped : .finished))
-    precondition(actual.copied == (stopped ? 1 : 2))
+    precondition(actual.copied == (timing == .beforeApproval ? 1 : 2))
     print("\(timing) | screen \(shown.label) | final \(actual.label)")
+  }
+
+  private nonisolated static func checkCancellation() async {
+    let backup = Backup(fileCount: 2)
+    let result = await Result {
+      try await backup.copyNext { _ in throw CancellationError() }
+    }
+    guard case .failure(is CancellationError) = result else { fatalError("Lost cancellation") }
+    let status = await backup.status
+    precondition(status.phase == .stopped)
+    print("Cancelled copy stopped and propagated cancellation")
+  }
+
+  private nonisolated static func checkOwnerRelease() async {
+    func updates() async -> AsyncStream<BackupStatus> {
+      await Backup(fileCount: 2).updates()
+    }
+    var screen = await updates().makeAsyncIterator()
+    let initial = await screen.next()
+    let end = await screen.next()
+    precondition(initial?.phase == .running && end == nil)
+    print("Reader ended when the worker went away")
   }
 
   private nonisolated static func checkMissingFile() async {

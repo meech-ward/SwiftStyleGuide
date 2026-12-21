@@ -154,6 +154,8 @@ When extending a type you own, put behaviour where it makes sense to the caller.
 
 **House style** · When several functions belong to a single concept, have no natural receiver and share no stored configuration, prefer static members on a caseless enum. Two screens can call `InvoiceExport.rows(for: invoices)` and `InvoiceExport.filename(for: period)`. Completion on `InvoiceExport.` shows the related operations together.
 
+In a [main-actor-by-default target](../APPLE.md#choose-the-default-isolation-for-each-target), even a pure synchronous function can inherit main actor isolation. For an export used by workers, try `nonisolated enum InvoiceExport` and check the isolation of its inputs and results too. Verify that the worker can call `rows(for:)` without an actor hop.
+
 Keep a lone helper local. Avoid catch-all names such as `Utils`. Give shared configuration or resources an explicit owner. Keep mutable static state out of the namespace.
 
 **Review check** · Can you move the functions together without pulling in either screen? Pass the inputs they need. If the code later [earns its own module](../STYLE_GUIDE.md#separate-known-responsibilities-early), a module named `InvoiceExport` can expose top-level functions with the same call sites. Callers need the import and the new module needs access to the input types. A namespace alone cannot enforce that independence.

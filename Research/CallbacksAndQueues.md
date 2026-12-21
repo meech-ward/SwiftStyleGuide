@@ -55,7 +55,10 @@ One consumer owns the sequence of saves.
 for try await value in readings {
   await recorder.append(value)
 }
+try Task.checkCancellation()
 ```
+
+A cancelled reader can reach the end of the loop normally. Check cancellation before declaring the recording complete. The [runnable comparison](../Examples/OrderedCallbacks.swift) checks cancellation separately from overflow.
 
 This preserves order if each append completes the promised work before returning. If multiple producers call `yield` concurrently, define the order at the source. A device sequence number can help detect a missing or late reading. The stream cannot reconstruct an order it never received.
 

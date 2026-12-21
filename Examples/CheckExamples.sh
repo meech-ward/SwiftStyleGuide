@@ -12,10 +12,13 @@ fi
 "${compiler[@]}" --version
 flags=(-swift-version 6 -enable-upcoming-feature ApproachableConcurrency -warnings-as-errors)
 for mode in -Onone -O; do
-  for sample in FirstTen OrderedCallbacks LocalFailure DeferredCommands ReadingState BackupState; do
+  for sample in FirstTen OrderedCallbacks LocalFailure DeferredCommands ReadingState ImportProgress BackupState; do
     files=("$sample.swift")
     if [[ "$sample" == BackupState ]]; then
-      [[ "$(uname -s)" == Darwin ]] || continue
+      if [[ $(uname -s) != Darwin ]]; then
+        echo "Skipping the Apple backup and SwiftUI examples on this host."
+        continue
+      fi
       files+=(SharedBackupPanel.swift)
     fi
     echo "$mode $sample"

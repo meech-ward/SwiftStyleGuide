@@ -24,9 +24,11 @@ Keep four choices separate.
 | Choice | What it controls |
 | --- | --- |
 | Compiler used in development and CI | Which compiler, diagnostics and tools run today |
-| Package tools version | The minimum Swift tools needed to load the manifest and the manifest API available to it |
+| Package tools version | The minimum tools needed to load the manifest, its available APIs and the default Swift language mode |
 | Language mode and upcoming features | The source semantics and checks each target adopts |
 | Runtime and platform support | Which libraries and APIs are present where the code runs |
+
+Raising `swift-tools-version` from 5.10 to 6.0 or later also moves targets to Swift 6 mode by default. During migration you can keep Swift 5 mode with `swiftLanguageModes: [.v5]` on the package or choose `.swiftLanguageMode(.v5)` in a target’s Swift settings. Check the actual compiler arguments with `swift build -v`.
 
 Keep platform-specific imports in the targets that need them. Test a claim of Linux support on Linux. Successful compilation on a Mac verifies only the configuration that was built.
 
@@ -122,7 +124,7 @@ Use `nil` for an ordinary missing value. Throw when an operation cannot deliver 
 
 **House style** · Prefer [typed throws](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0413-typed-throws.md#when-to-use-typed-throws) when callers benefit from handling a stable set of failures exhaustively. Preserve the error type when forwarding it. Use ordinary `throws` when failures are open-ended or preserving the original errors matters more than exhaustive handling.
 
-For example, a CSV parser can use `throws(CSVError)` so the compiler checks that a caller handles both a missing column and a malformed row. An importer that reads a file and parses it can use `async throws` to pass through filesystem errors, `CSVError` and cancellation. Callers can still catch a specific `CSVError`, but they need a fallback or a way to propagate other errors.
+For example, a CSV parser can use `throws(CSVError)` so an exhaustive switch over the error has to cover both a missing column and a malformed row. An importer that reads a file and parses it can use `async throws` to pass through filesystem errors, `CSVError` and cancellation. Callers can still catch a specific `CSVError`, but they need a fallback or a way to propagate other errors.
 
 - Combine failures when the caller has a distinct response to each one. An importer could expose `throws(ImportError)` with cases `.file(FileError)`, `.csv(CSVError)` and `.cancelled`. Adding a case later can break a client's exhaustive switch. [Check a consumer before release](#maintain-the-current-release).
 - Translate once where recovery changes. If several underlying failures all mean reconnect, expose one reason and keep the original cause for diagnostics.
@@ -134,19 +136,19 @@ For example, a CSV parser can use `throws(CSVError)` so the compiler checks that
 
 One useful question is whether two failures would lead to different actions. A download and a decode can live in one throwing function when the caller offers the same retry for either failure. When a missing account leads to an invitation and an unavailable directory calls for retry, keep those decisions separate.
 
-Here a screen tracks how many lookups are in progress. The directory declares `func lookup(_ email: String) throws(Problem) -> Account?`. [`MightFail`](https://github.com/might-fail/swift-might-fail) captures the outcome so the screen can handle it locally.
+Here a directory actor declares `func lookup(_ email: String) throws(Problem) -> Account?`. A screen tracks how many lookups are active. Use [Swift 6.4’s async Result](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0530-async-result-support.md) with a typed closure so a new case prompts a decision in `recover`.
 
 ```swift
 activeLookups += 1
-let (error, match) = await mightFail { try await self.directory.lookup(email) }
+let result = await Result { () async throws(Directory.Problem) in
+  try await directory.lookup(email)
+}
 defer { activeLookups -= 1 }
 
 guard !Task.isCancelled else { return }
-guard let match else {
-  switch error {
-  case Directory.Problem.offline: offerRetry()
-  case Directory.Problem.invalidAddress: askForCorrection()
-  default: report(error)
+guard case .success(let match) = result else {
+  if case .failure(let error) = result {
+    recover(error)
   }
   return
 }
@@ -155,15 +157,26 @@ guard let account = match else {
   offerInvitation(email)
   return
 }
-
 open(account)
 ```
 
+The first guard after cancellation establishes success. The inner pattern binds the typed error for recovery. Switch exhaustively in `recover(_ error: Directory.Problem)`. The final guard handles a successful lookup that found no account. `try?` would collapse that result and a failure into the same `nil`.
+
 Register `defer` before the first exit it must cover. Here the attempt always returns an outcome, so cleanup covers failure, cancellation, absence and success. If a direct `try` can throw out of the scope, register cleanup **before** that call. In Swift 6.4 an async function can also [await cleanup in a defer](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0493-defer-async.md).
 
-The first unwrap means the lookup succeeded. The second means it found an account. `try?` would collapse a thrown error and a successful lookup that found nothing into the same `nil`. When an operation returns `Void`, the corresponding `MightFail` spelling is `let (error, _, success) = …` followed by `guard success else { … }`.
+For an open-ended throwing operation, [MightFail](https://github.com/might-fail/swift-might-fail) gives the failure branch direct access to the error. For example, a file read can fail in several ways that the screen reports together.
 
-Keep helpers optional for clients of a public API. The current `MightFail` tuple exposes `any Error` and supplies a placeholder on success. Read the error only inside the failure branch. When exhaustive checking matters, [Swift 6.4's async Result](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0530-async-result-support.md) with a typed closure supports a success guard. A short `do/catch` can also assign a `let` and exit on failure. The [runnable comparison](Examples/LocalFailure.swift) keeps the work after recovery flat in all three versions.
+```swift
+let (error, contents) = await mightFail { try await files.read(url) }
+guard !Task.isCancelled else { return }
+guard let contents else {
+  report(error)
+  return
+}
+display(contents)
+```
+
+Keep helpers optional for clients. The current tuple exposes `any Error` and supplies a placeholder on success. Read the error only inside the failure branch. For a `Void` operation, use `let (error, _, success) = …` followed by `guard success else { … }`. A short `do/catch` can also assign a `let` and exit on failure. The [runnable comparison](Examples/LocalFailure.swift) uses the same typed lookup for all three approaches so you can see where the error type is lost. [Run the optional version](Examples/CheckMightFail.sh) to include the tuple.
 
 - Preserve errors until a caller can decide whether to retry, explain, log, or stop. Use `try?` only when all failures really mean the same thing as absence.
 - Give cancellation its own behaviour. Avoid turning a cancelled request into an alert or an automatic retry. In a throwing API, propagate cancellation unless the contract specifies a different outcome.
@@ -198,37 +211,48 @@ actor ImportDomain {
   static let shared = ImportDomain()
 }
 
+struct ImportSnapshot: Equatable, Sendable {
+  enum Outcome: CaseIterable, Sendable {
+    case succeeded, failed, cancelled
+  }
+
+  var completed = 0
+  var outcome: Outcome?
+}
+
 @ImportDomain
 @Observable
 final class ImportProgress {
-  private(set) var completed = 0
-  private(set) var isFinished = false
+  private(set) var status = ImportSnapshot()
 
   func recordBatch(size: Int) {
-    guard !isFinished, size > 0 else { return }
-    completed += size
+    guard status.outcome == nil, size > 0 else { return }
+    status.completed += size
   }
 
-  func finish() {
-    isFinished = true
+  func finish(_ outcome: ImportSnapshot.Outcome) {
+    guard status.outcome == nil else { return }
+    status.outcome = outcome
   }
 
-  func snapshots() -> Observations<Int, Never> {
+  func snapshots() -> Observations<ImportSnapshot, Never> {
     Observations.untilFinished { [weak self] in
-      guard let self, !self.isFinished else { return .finish }
-      return .next(self.completed)
+      guard let self, self.status.outcome == nil else { return .finish }
+      return .next(self.status)
     }
   }
 }
 ```
 
-[Transactional observation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0475-observed.md) evaluates on first demand. Several changes before the next evaluation can produce a single snapshot. The import owner calls `finish()` on success, failure and cancellation. If a consumer leaves early, cancel its task. The weak capture helps when the closure runs again. Releasing the owner alone may leave a waiting reader asleep. A consumer that must know the exact final count should read the owner's completed result. The sequence can end before delivering that count.
+[Transactional observation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0475-observed.md) evaluates on first demand. Several changes before the next evaluation can produce a single snapshot. While the import runs, `outcome` is `nil`. The owner calls `finish` with the actual outcome. A reader that needs the final count and outcome reads `await progress.status` together after iteration. The sequence can end before delivering the last count. [Run all three outcomes with a late reader](Examples/ImportProgress.swift).
+
+Cancel the reader’s task when it leaves early. Check cancellation before treating the end as completion. The weak capture helps when the closure runs again. Releasing the owner alone may leave a waiting reader asleep.
 
 Swift 6.4 supports observable classes isolated to a global actor. The macro cannot be applied directly to an `actor` declaration. A plain actor can expose a `Sendable` snapshot or an explicit sequence.
 
 **House style** · When reading mutable state across actors, await one coherent snapshot from the owner. Read directly when already on the owner's actor. If several fields must agree, return them together. A snapshot can age before the caller acts on it, so the owner checks any preconditions again when handling a command.
 
-Choose the return type separately from how the caller obtains the value. In the [two-file backup](Examples/BackupState.swift), `await backup.status` returns a `BackupStatus` even before the first file is copied. Zero completed copies is a real count. If the copy throws, the worker publishes a final failed status to current and late readers and propagates the original error to its caller. A sensor's `await sensor.latestReading` might return `Reading?` because no sample has arrived. That read can return `nil` immediately. If the caller needs to wait for a reading, offer a distinct operation and define what happens if the source stops or the caller cancels.
+Choose the return type separately from how the caller obtains the value. In the [backup example](Examples/BackupState.swift), `await backup.status` returns a `BackupStatus` even before the first file is copied. Zero completed copies is a real count. A failed copy publishes failure and propagates the original error. A cancelled copy publishes a stopped status and propagates cancellation. An approved file can finish after a stop was requested. If files remain, stop before starting another one. A sensor's `await sensor.latestReading` might return `Reading?` because no sample has arrived. That read can return `nil` immediately. If the caller needs to wait for a reading, offer a distinct operation and define what happens if the source stops or the caller cancels.
 
 Add a separately synchronized read only when a caller genuinely needs an immediate answer. In the backup example, a [synchronous file manager callback](https://developer.apple.com/documentation/foundation/filemanagerdelegate/filemanager%28_%3Ashouldcopyitemat%3Ato%3A%29) needs a decision before it can proceed. A small lock protects just the permission to start another copy. If the app controls the whole loop, it can ask the actor before each file and omit that lock.
 
@@ -248,7 +272,10 @@ When every element matters, let the producer wait if it can. For example, a file
 for try await chunk in chunks {
   try await save(chunk)
 }
+try Task.checkCancellation()
 ```
+
+Some sequences return `nil` when their reader is cancelled. Check cancellation before reporting a complete file. If the protocol promises a length or an end marker, validate that too.
 
 The loop controls when it asks for the next chunk. Check what drives the source. A callback can keep filling a buffer while `save` is suspended, even if the adapter exposes an `AsyncSequence`. If the source has durable history, let a reader catch up from its last saved position. When a gap cannot be recovered, report it to the affected reader.
 
@@ -313,7 +340,7 @@ For new packages, keep the [Swift 6.4 package template's](https://github.com/swi
 
 `async` permits suspension. While a task is suspended it frees its executor for other work. The synchronous work before and after a suspension still runs somewhere. A `Task { ... }` can inherit the enclosing actor. Wrapping a slow computation in one can still block the UI.
 
-With a large batch already in memory, an application could give an expensive validation step its own execution context while keeping the caller's cancellation.
+With a large batch already in memory, an application could move expensive validation off the caller’s actor while keeping the caller’s cancellation.
 
 ```swift
 @concurrent
@@ -331,7 +358,7 @@ func invalidRowCount(in rows: [String]) async throws -> Int {
 }
 ```
 
-Here `@concurrent` switches execution off the calling actor. It does not create a child task. For a few rows, a synchronous helper may be cheaper. Measure the actual workload. Do not block a cooperative executor waiting for a semaphore, synchronous I/O, or another task to complete.
+Here `@concurrent` switches execution off the calling actor. The same task continues on a concurrent executor. With Swift’s defaults other tasks share that capacity. There is no reserved thread or core. Bound the number of large batches running together if they delay other work. For a few rows, a synchronous helper may be cheaper. Measure the actual workload. Do not block a cooperative executor waiting for a semaphore, synchronous I/O, or another task to complete.
 
 Choose an explicit [task priority](https://developer.apple.com/documentation/swift/taskpriority) when the urgency differs from the caller's. A user opening a document may trigger indexing that can wait. Giving the indexing task a lower priority still leaves its actor isolation unchanged. If a higher-priority task awaits its value, Swift can raise its effective priority.
 

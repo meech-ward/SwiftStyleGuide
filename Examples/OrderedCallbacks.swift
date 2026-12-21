@@ -26,6 +26,28 @@ private actor Recorder {
     try await check([72, 73], capacity: 2, expected: [72, 73])
     try await check([72, 72, 73], capacity: 3, expected: [72, 72, 73])
     try await check([72, 73], capacity: 1, expected: [72], expectOverflow: true)
+    await checkCancellation()
+  }
+
+  private static func save(_ readings: AsyncThrowingStream<Int, any Error>, to recorder: Recorder) async throws {
+    for try await value in readings {
+      await recorder.append(value)
+    }
+    // A cancelled next() can return nil. A partial recording must not look complete.
+    try Task.checkCancellation()
+  }
+
+  @MainActor private static func checkCancellation() async {
+    let (readings, source) = AsyncThrowingStream<Int, any Error>.makeStream()
+    defer { source.finish() }
+    let reader = Task { @MainActor in
+      try await save(readings, to: Recorder())
+    }
+    reader.cancel()
+    guard case .failure(is CancellationError) = await reader.result else {
+      fatalError("Cancelled recording looked complete")
+    }
+    print("Cancelled reader did not report completion")
   }
 
   static func check(
@@ -60,9 +82,7 @@ private actor Recorder {
     let recorder = Recorder()
     var overflowed = false
     do {
-      for try await value in readings {
-        await recorder.append(value)
-      }
+      try await save(readings, to: recorder)
     }
     catch RecordingError.overflow {
       overflowed = true

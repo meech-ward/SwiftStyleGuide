@@ -84,7 +84,7 @@ swift test
 swift format lint --recursive Sources Tests
 ```
 
-Before shipping, build the release candidate in its shipping configuration and verify critical behaviour. For SwiftPM, use `swift build -c release`. The starter lint command gives feedback. For enforcement, [compare the formatted result](Research/ContinuousIntegration.md#check-that-the-right-thing-ran) and decide which lint diagnostics to enforce. Run this check before merge when a change could behave differently in Release. If each merge deploys, check each merge before deployment.
+Before shipping, build the release candidate in its shipping configuration and verify critical behaviour. For SwiftPM, use `swift build -c release`. The starter lint command gives feedback. For enforcement, [compare the formatted result](Research/ContinuousIntegration.md#check-that-the-right-thing-ran) and decide which lint diagnostics to enforce. Build and verify the Release configuration before merge when a change could behave differently there. If each merge deploys, check each merge before deployment.
 
 ## Verify the guide
 
@@ -96,7 +96,7 @@ bash Scripts/check.sh
 
 On macOS use macOS 26 or newer, full Xcode and Python 3.9 or newer. To select Xcode just for this check, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash Scripts/check.sh`. On Linux the local Markdown link check runs when Python 3.9+ is installed. The Mac job always checks those links.
 
-The script verifies formatting on copies, runs the [standalone examples](Examples/CheckExamples.sh) in Debug and optimized builds, checks a deliberate isolation diagnostic, runs the [PrintStudio tests](Examples/PrintStudio/) and checks the Release demo's output. On the Mac it also compiles the SwiftUI panel and runs the backup model. Inspect the rendered UI separately.
+The script verifies formatting on copies, runs the [standalone examples](Examples/CheckExamples.sh) in Debug and optimized builds, checks a deliberate isolation diagnostic, runs the [PrintStudio tests](Examples/PrintStudio/) and checks the Release demo's output. It runs the [native observation example](Examples/ImportProgress.swift) on both platforms. On the Mac it also compiles the SwiftUI views and runs the backup model. Inspect the rendered UI separately.
 
 [GitHub Actions](.github/workflows/check.yml) checks pushes to main and pull requests on macOS and Linux. The Mac job also runs [`bash Examples/CheckMightFail.sh`](Examples/CheckMightFail.sh) to exercise the optional failure helper. That separate check fetches MightFail 0.3.0. Use **Run workflow** to include the [CI experiment](Examples/CheckCI.sh), or run `bash Examples/CheckCI.sh` on a Mac to see which intentional mistakes the toolchain catches.
 
