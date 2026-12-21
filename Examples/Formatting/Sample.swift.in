@@ -1,0 +1,18 @@
+import Foundation
+
+struct Peripheral {}
+enum PeripheralConnectionState { case connected }
+typealias StreamOf<State> = AsyncStream<State>
+
+struct Manager {
+public func connect(_ peripheral: Peripheral, options: [String: Any]? = nil) async -> StreamOf<PeripheralConnectionState> {
+if options == nil {
+return StreamOf { $0.finish() }
+} else {
+return StreamOf { continuation in
+continuation.yield(.connected)
+continuation.finish()
+}
+}
+}
+}

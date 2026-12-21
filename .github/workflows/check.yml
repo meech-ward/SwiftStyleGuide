@@ -1,0 +1,40 @@
+name: Swift style guide
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guide-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - run: bash Scripts/check.sh
+      - name: Check the optional MightFail version of LocalFailure
+        run: bash Examples/CheckMightFail.sh
+      - name: Reproduce the toolchain's CI diagnostics
+        if: github.event_name == 'workflow_dispatch'
+        run: bash Examples/CheckCI.sh
+
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.4
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash Scripts/check.sh
