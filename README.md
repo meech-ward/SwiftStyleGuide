@@ -94,7 +94,7 @@ From this folder run [the same command as CI](Scripts/check.sh) with Swift 6.4, 
 bash Scripts/check.sh
 ```
 
-On macOS use macOS 26 or newer, full Xcode and Python 3.9 or newer. To select Xcode just for this check, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash Scripts/check.sh`. On Linux the local Markdown link check runs when Python 3.9+ is installed. The Mac job always checks those links.
+On macOS use macOS 26 or newer, full Xcode and Python 3.9 or newer. To select Xcode just for this check, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash Scripts/check.sh`. The Mac job always checks local Markdown links and matches the import examples in the two chapters to the runnable code. On Linux the Markdown checks run when Python 3.9+ is installed.
 
 The script verifies formatting on copies, runs the [standalone examples](Examples/CheckExamples.sh) in Debug and optimized builds, checks a deliberate isolation diagnostic, runs the [PrintStudio tests](Examples/PrintStudio/) and checks the Release demo's output. It runs the [native observation example](Examples/ImportProgress.swift) on both platforms. On the Mac it also compiles the SwiftUI views and runs the backup model. Inspect the rendered UI separately.
 

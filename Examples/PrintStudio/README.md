@@ -9,6 +9,7 @@ swift test
 swift run KioskDemo
 ```
 
+- The demo targets recent Macs and Linux. The macOS 26 minimum describes this sample’s audience. For another package, [choose and verify deployment targets](../../APPLE.md#1-check-the-oldest-runtime-you-support) for its own consumers.
 - The [manifest](Package.swift) enables `.enableUpcomingFeature("ApproachableConcurrency")` on each target. A separate executable proves the library exposes enough to use from another module.
 - An actor owns one line. Checking for an existing ticket and appending a new one happen in the same turn. Two concurrent requests can arrive in either order. One member still has only one ticket.
 - The display asks for a single value and computes a place from it. A second kiosk can act immediately afterward. A leave request carries the ticket the person saw. The desk returns `false` if that ticket is gone or belongs to another desk.

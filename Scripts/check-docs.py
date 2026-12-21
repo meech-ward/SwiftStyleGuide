@@ -1,4 +1,4 @@
-"""Check the guide's relative Markdown links and heading fragments, offline."""
+"""Check the guide's local links and shared Observation example, offline."""
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
@@ -48,3 +48,24 @@ for page in sorted(root.rglob("*.md")):
 if broken:
     raise SystemExit("Broken local links\n" + "\n".join(broken))
 print(f"Checked {count} local Markdown links and anchors.")
+
+
+# Readers paste these two excerpts together. Keep them in step with the file CI builds.
+def excerpt(page, marker):
+    sections = (root / page).read_text(encoding="utf-8").split("```swift\n")[1:]
+    code, = (part.split("```")[0] for part in sections if marker in part.split("```")[0])
+    return code.strip()
+
+
+def swift_lines(code):
+    # The runnable version conditionally imports SwiftUI and includes a CLI driver.
+    return [line.strip() for line in code.splitlines() if line.strip()
+            and line.strip() not in {"#if canImport(SwiftUI)", "#endif", "import SwiftUI"}]
+
+
+source = (root / "Examples/ImportProgress.swift").read_text(encoding="utf-8")
+example = source[source.index("import Observation"):source.index("@main")]
+combined = excerpt("STYLE_GUIDE.md", "actor ImportDomain") + "\n" + excerpt("APPLE.md", "struct ImportStatus")
+if swift_lines(combined) != swift_lines(example):
+    raise SystemExit("Keep both import excerpts in sync with Examples/ImportProgress.swift.")
+print("The two import excerpts match the runnable example.")

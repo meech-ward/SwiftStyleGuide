@@ -19,9 +19,9 @@ grep -Eq 'Swift version 6\.4([. ]|$)' "$work/version" || {
   exit 1
 }
 if [[ $(uname -s) == Darwin ]] || command -v python3 >/dev/null; then
-  python3 Scripts/check-links.py
+  python3 Scripts/check-docs.py
 else
-  echo "Skipping local Markdown links on Linux without Python. The Mac job checks them."
+  echo "Skipping Markdown checks on Linux without Python. The Mac job checks them."
 fi
 cmp .swift-format Examples/PrintStudio/.swift-format
 for script in Scripts/*.sh Examples/*.sh; do bash -n "$script"; done

@@ -70,6 +70,17 @@ This view uses [ImportProgress from the base guide](STYLE_GUIDE.md#observable-st
 ```swift
 import SwiftUI
 
+extension ImportSnapshot {
+  var label: String {
+    switch outcome {
+    case nil: "Importing · \(completed) rows"
+    case .succeeded: "Imported \(completed) rows"
+    case .failed: "Import failed after \(completed) rows"
+    case .cancelled: "Import cancelled after \(completed) rows"
+    }
+  }
+}
+
 @MainActor
 struct ImportStatus: View {
   let progress: ImportProgress
