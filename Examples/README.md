@@ -23,6 +23,7 @@ Read the [caller](PrintStudio/Sources/KioskDemo/main.swift), [implementation](Pr
 - [LocalFailure.swift](LocalFailure.swift) compares a guard, a short catch and a terminal switch on the same typed lookup. [CheckMightFail.sh](CheckMightFail.sh) also runs the optional MightFail version on a Mac.
 - [ReadingState.swift](ReadingState.swift) shows two correct reads producing an impossible total. It also shows why the end of a stream can mean the owner went away.
 - [ImportProgress.swift](ImportProgress.swift) shares one observable snapshot between a worker and a reader. The SwiftUI view compiles on the Mac.
+- [CurrentAndChanges.swift](CurrentAndChanges.swift) shows how a change can fall between a read and a subscription, and why a delayed reader needs the original session.
 - [OrderedCallbacks.swift](OrderedCallbacks.swift) uses a sensor that reuses a mutable object. [DeferredCommands.swift](DeferredCommands.swift) checks which commands actually reach a connection as it closes.
 - [BackupState.swift](BackupState.swift) and [SharedBackupPanel.swift](SharedBackupPanel.swift) show what an Apple app can display while an operation is stopping.
 

@@ -120,6 +120,8 @@ Imagine that the sensor disconnects immediately after the second callback. Both 
 
 If the user cancels the reader, decide what to do with a partial recording. Cancellation can cut the drain short. If the source outpaces the writer, a bounded buffer limits memory but cannot slow a producer that never waits. A display might keep only the latest reading. A recorder that needs every reading must either keep up, recover missing values or report that the recording is incomplete.
 
+Size a buffer for the burst the reader has to survive. A source sending 20 readings per second can add 40 readings while a writer stalls for two seconds. Allow for entries already queued, bursts and the time it takes to catch up. If a writer consistently saves 15 per second, a bigger buffer only delays the gap. Say whether a reader drains accepted values before learning about overflow. If the app must stop recording immediately, notify the owner when the producer first detects loss.
+
 ## What we tested
 
 [Run the plain Swift comparison](../Examples/OrderedCallbacks.swift) from the guide directory. It needs no device, Apple SDK or third-party dependency.
@@ -128,6 +130,8 @@ If the user cancels the reader, decide what to do with a partial recording. Canc
 work=$(mktemp -d)
 swiftc -swift-version 6 -parse-as-library Examples/OrderedCallbacks.swift -o "$work/check" && "$work/check"
 ```
+
+[CurrentAndChanges.swift](../Examples/CurrentAndChanges.swift) puts a reading of 41 between a snapshot of 40 and a separate subscription. That reader sees 40 and 42. An actor that takes the snapshot and registers its listener without suspending delivers 40, 41 and 42. The reader drains both updates during session B. Only the value captured with each reading tells it that 41 came from session A.
 
 On Swift 6.4 for macOS and Linux, the late reads produced `[73, 73]`. The ordered reader saved `[72, 73]` and preserved duplicates in `[72, 72, 73]`. With one slot and a delayed reader, it saved `[72]` and received an overflow error.
 

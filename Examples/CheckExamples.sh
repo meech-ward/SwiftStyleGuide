@@ -12,7 +12,7 @@ fi
 "${compiler[@]}" --version
 flags=(-swift-version 6 -enable-upcoming-feature ApproachableConcurrency -warnings-as-errors)
 samples=(
-  FirstTen LanguageChoices OrderedCallbacks LocalFailure LatestSearch
+  FirstTen LanguageChoices CurrentAndChanges OrderedCallbacks LocalFailure LatestSearch
   DeferredCommands ReadingState ImportProgress BackupState
 )
 for mode in -Onone -O; do

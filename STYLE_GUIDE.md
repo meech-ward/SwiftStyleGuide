@@ -48,7 +48,7 @@ Publish the minimum tested toolchain for each release. Keep patch releases compa
 
 Actively maintain the latest release line. Keep historical tags available. Decide whether to backport a fix case by case, with no guarantee of fixes for older lines.
 
-**Release check** · Resolve and build a small consumer from scratch with the declared minimum and current toolchains. Check which version it selected. See [Can an older compiler still get a fix?](Research/ToolchainSupport.md) for a case where another dependency changes the answer.
+**Release check** · Copy the published installation instructions into a small consumer. Resolve and build it from scratch with the declared minimum and current toolchains. Check which version it selected. See [Can an older compiler still get a fix?](Research/ToolchainSupport.md) for a case where another dependency changes the answer.
 
 ## 2. Write the call site first
 
@@ -114,7 +114,7 @@ Here `visibleReport` is derived. There is no second stored property to update wh
 
 Use an enum when conditions are mutually exclusive. Keep independent facts independent. A saved account, network reachability and a usable session can all change separately. A single `isConnected` cannot explain them.
 
-For a live resource, test both the identifier and the reference when clients can retain the object. Adding another item to a collection should leave existing subscriptions attached to the right instance. If an object expires, define how callers learn that and how they obtain its replacement. When a display can outlive its owner, [try a command from the old screen against a fresh owner](Examples/PrintStudio/README.md). A ticket number can repeat. Decide whether a stale command should report that nothing changed or throw an error the caller can act on.
+For a live resource, test both the identifier and the reference when clients can retain the object. Adding another item to a collection should leave existing subscriptions attached to the right instance. If an object expires, define how callers learn that and how they obtain its replacement. Capture the item or attempt a button acts on when you build the button. Check that identity at the point of mutation. A delayed [Leave action from an old screen](Examples/PrintStudio/Tests/PrintStudioTests/PressDeskTests.swift) must carry the ticket it showed, even if the same person has joined again. Decide whether a stale command should report that nothing changed or throw an error the caller can act on.
 
 ## 4. Keep failure local and explicit
 
@@ -177,6 +177,8 @@ display(contents)
 ```
 
 Keep helpers optional for clients. The current tuple exposes `any Error` and supplies a placeholder on success. Read the error only inside the failure branch. For a `Void` operation, use `let (error, _, success) = …` followed by `guard success else { … }`. A short `do/catch` can also assign a `let` and exit on failure.
+
+If the operation returns `Account?`, MightFail’s result is `Account??`. A successful miss is `.some(nil)`, so `match ?? cachedAccount` skips the fallback. First use `guard let match else { … }` to handle failure. Then `match ?? cachedAccount` applies to the lookup itself. Checking `success` alone leaves both optional layers in place.
 
 If every outcome is the last action, a single exhaustive decision can be clearer. Here the caller already has a typed result and has checked cancellation.
 
@@ -295,9 +297,9 @@ The loop controls when it asks for the next chunk. Check what drives the source.
 
 Define these behaviours for every public stream. A short paragraph usually suffices.
 
-1. **Start and replay.** Does registration happen at creation or first iteration? Is a previous value included? How can the caller subscribe before triggering an operation?
-2. **Audience and order.** Do readers compete for work or each receive every event? Which order is guaranteed, and across which producers?
-3. **Capacity.** What happens when the reader falls behind? Decide whether the producer can wait, data may be dropped, or a slow subscriber should fail. A bounded `AsyncStream` buffer can drop values. Inspect the result of `yield` when loss matters.
+1. **Start and replay.** Does registration happen at creation or first iteration? Is a previous value included? How can the caller subscribe before triggering an operation? If you promise a snapshot and every later change, capture it and register the listener in one actor turn or replay from a known position. [Two separate calls can miss an update](Examples/CurrentAndChanges.swift).
+2. **Audience and order.** Do readers compete for work or each receive every event? Which order is guaranteed, and across which producers? If a delayed reader needs the original session, sequence number or timestamp, capture it with the event. The current session may already have changed.
+3. **Capacity.** What happens when the reader falls behind? Decide whether the producer can wait, data may be dropped, or a slow subscriber should fail. A bounded `AsyncStream` buffer can drop values. [Size it for a realistic stall](Research/CallbacksAndQueues.md#finish-a-recording-without-losing-the-last-reading). Inspect the result of `yield` when loss matters.
 4. **End.** Define completion, failure, cancellation, and what happens to buffered values. Explain who stops the underlying source and whether another listener can keep using it.
 
 A separate subscription per observer can support independent listeners. Sharing a single [AsyncStream](https://developer.apple.com/documentation/swift/asyncstream) instance does not provide a broadcast guarantee. Breaking a loop can leave a retained stream alive. Give the owner an explicit shutdown operation when prompt release matters.
