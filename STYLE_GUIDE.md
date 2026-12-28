@@ -82,7 +82,7 @@ Recommend the design you would want to maintain. Then weigh the cost of getting 
 
 ## 3. Model the facts the caller needs
 
-Use values for independent snapshots. Give live resources stable identity for as long as their references remain meaningful. Put coordinated mutations behind the owner that can enforce the invariant.
+**House style** · Use values for independent snapshots. Give live resources stable identity for as long as their references remain meaningful. Put coordinated mutations behind the owner that can enforce the invariant.
 
 Consider a report that can be refreshed while the last successful result remains visible. A failed refresh and a report that has never loaded are different situations.
 
@@ -132,7 +132,7 @@ For example, a CSV parser can use `throws(CSVError)` so an exhaustive switch ove
 
 ### Guard success and handle failure in place
 
-**House style** · Keep success in the main body of the function. Propagate errors with `try` or `try await` until a caller can act. For local recovery, attempt the operation, arrange any cleanup, then use a guard to handle failure and exit. Keep the actual error available inside the guard. The caller can await recovery, return, continue a loop or throw. Each successful step should leave its value ready for the next line at the same indentation.
+**House style** · Keep success in the main body of the function. Propagate errors with `try` or `try await` until a caller can act. When the next step needs the value, attempt the operation, arrange any cleanup and prefer a guard that handles failure and exits. Keep the actual error available inside the guard. The caller can await recovery, return, continue a loop or throw. Each successful step should leave its value ready for the next line at the same indentation.
 
 One useful question is whether two failures would lead to different actions. A download and a decode can live in one throwing function when the caller offers the same retry for either failure. When a missing account leads to an invitation and an unavailable directory calls for retry, keep those decisions separate.
 
@@ -176,7 +176,19 @@ guard let contents else {
 display(contents)
 ```
 
-Keep helpers optional for clients. The current tuple exposes `any Error` and supplies a placeholder on success. Read the error only inside the failure branch. For a `Void` operation, use `let (error, _, success) = …` followed by `guard success else { … }`. A short `do/catch` can also assign a `let` and exit on failure. The [runnable comparison](Examples/LocalFailure.swift) uses the same typed lookup for all three approaches so you can see where the error type is lost. [Run the optional version](Examples/CheckMightFail.sh) to include the tuple.
+Keep helpers optional for clients. The current tuple exposes `any Error` and supplies a placeholder on success. Read the error only inside the failure branch. For a `Void` operation, use `let (error, _, success) = …` followed by `guard success else { … }`. A short `do/catch` can also assign a `let` and exit on failure.
+
+If every outcome is the last action, a single exhaustive decision can be clearer. Here the caller already has a typed result and has checked cancellation.
+
+```swift
+switch result {
+case .success(.some(let account)): actions.append(.open(account))
+case .success(.none): actions.append(.invite(email))
+case .failure(let error): recover(error)
+}
+```
+
+The [runnable comparison](Examples/LocalFailure.swift) exercises the same lookup and recovery in each version. Compare the call sites and where the specific error type survives. [Run the optional version](Examples/CheckMightFail.sh) to include the tuple.
 
 - Preserve errors until a caller can decide whether to retry, explain, log, or stop. Use `try?` only when all failures really mean the same thing as absence.
 - Give cancellation its own behaviour. Avoid turning a cancelled request into an alert or an automatic retry. In a throwing API, propagate cancellation unless the contract specifies a different outcome.
@@ -252,7 +264,9 @@ Swift 6.4 supports observable classes isolated to a global actor. The macro cann
 
 **House style** · When reading mutable state across actors, await one coherent snapshot from the owner. Read directly when already on the owner's actor. If several fields must agree, return them together. A snapshot can age before the caller acts on it, so the owner checks any preconditions again when handling a command.
 
-Choose the return type separately from how the caller obtains the value. In the [backup example](Examples/BackupState.swift), `await backup.status` returns a `BackupStatus` even before the first file is copied. Zero completed copies is a real count. A failed copy publishes failure and propagates the original error. A cancelled copy publishes a stopped status and propagates cancellation. An approved file can finish after a stop was requested. If files remain, stop before starting another one. A sensor's `await sensor.latestReading` might return `Reading?` because no sample has arrived. That read can return `nil` immediately. If the caller needs to wait for a reading, offer a distinct operation and define what happens if the source stops or the caller cancels.
+Choose the return type separately from how the caller obtains the value. In the [backup example](Examples/BackupState.swift), `await backup.status` returns a `BackupStatus` even before the first file is copied. Zero completed copies is a real count. A failed copy publishes failure and propagates the original error. If the copy throws `CancellationError`, the backup publishes `.stopped` and rethrows it. Setting the worker’s cancellation flag alone leaves this file operation free to finish. In this example, call `requestStop()` to prevent future approvals. A file already approved can still finish.
+
+A sensor's `await sensor.latestReading` might return `Reading?` because no sample has arrived. That read can return `nil` immediately. If the caller needs to wait for a reading, offer a distinct operation and define what happens if the source stops or the caller cancels.
 
 Add a separately synchronized read only when a caller genuinely needs an immediate answer. In the backup example, a [synchronous file manager callback](https://developer.apple.com/documentation/foundation/filemanagerdelegate/filemanager%28_%3Ashouldcopyitemat%3Ato%3A%29) needs a decision before it can proceed. A small lock protects just the permission to start another copy. If the app controls the whole loop, it can ask the actor before each file and omit that lock.
 
@@ -328,7 +342,7 @@ Start with the owner of mutable data. Then decide which work can usefully overla
 ### Protect the whole operation
 
 - Keep read, decision and mutation together when they form one change. Locking a getter and a setter individually can still lose an increment. Keep lock scopes short. Avoid suspension and calls to arbitrary client code while holding a lock.
-- An actor can process other work while a method is suspended. After `await`, recheck the assumptions that matter. For example, confirm that a response still belongs to the active request before committing it.
+- An actor can process other work while a method is suspended. After `await`, recheck the assumptions that matter. If only the latest submission counts, give each one an identity when the caller submits it. Check that identity immediately before publishing success, failure or a change to the loading state. [Submit the same search twice](Examples/LatestSearch.swift) to see why comparing query text is insufficient.
 - Pass immutable, `Sendable` values across boundaries where possible. Keep framework references in the domain that owns them. Avoid `@unchecked Sendable`, `nonisolated(unsafe)`, and blanket `@preconcurrency` imports as diagnostic fixes. Document the actual synchronization guarantee if an interoperability boundary needs an exception.
 - Actors serialize access to their isolated state. They do not promise a dedicated thread or first-in, first-out execution of independently scheduled tasks. When order matters, preserve it at the source and test it.
 
@@ -368,7 +382,9 @@ For an existing library, review [changes to async isolation](https://github.com/
 
 ## 7. Give work an owner and an end
 
-Prefer [structured concurrency](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0304-structured-concurrency.md) when the work belongs to the calling scope. Pass dependencies explicitly where the caller needs control of a clock, storage, transport, or another source of effects.
+**House style** · Prefer [structured concurrency](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0304-structured-concurrency.md) when the work belongs to the calling scope. Pass dependencies explicitly where the caller needs control of a clock, storage, transport, or another source of effects.
+
+For a command-line tool, decide what a script can rely on. Keep machine-readable results on standard output, send diagnostics to standard error and document exit statuses. A successful search with no matches and a lookup that failed may require different actions. Keep that policy in the command.
 
 For a task that outlives a function, identify who keeps the handle, how failures are observed, and who cancels it and waits for it to end. Release resources on every exit. Watch for a long-lived task capturing the same object that owns its handle. If the task keeps the object alive, relying on deinitialization alone to cancel the task can leave both alive indefinitely.
 
@@ -379,7 +395,7 @@ For a task that outlives a function, identify who keeps the handle, how failures
 
 ## 8. Put policy where it belongs
 
-Start with the concrete feature. Keep decisions together when a change to one usually requires a change to the others. Make inputs and effects visible so the code is easy to move when you learn more.
+**House style** · Start with the concrete feature. Keep decisions together when a change to one usually requires a change to the others. Make inputs and effects visible so the code is easy to move when you learn more.
 
 ### Separate known responsibilities early
 

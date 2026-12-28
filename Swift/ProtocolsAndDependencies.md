@@ -17,6 +17,28 @@ Consider the [cache cleaner](ValuesAndFunctions.md#start-with-a-value-and-a-ques
 | A cache with configuration and a lifetime | A concrete store | One owner coordinates resources and cleanup. |
 | A family of interchangeable stores that must agree on read, write and removal semantics | Consider a small protocol | Each implementation can be tested against the same contract. |
 
+### If I only need one function, give me the function
+
+I could give the [cleanup loop](ValuesAndFunctions.md#await-work-on-an-existing-collection) the whole store.
+
+```swift
+try await removeExpiredPages(pages, at: now, from: store)
+```
+
+I’d pass the removal method directly.
+
+```swift
+try await removeExpiredPages(pages, at: now, remove: store.remove)
+```
+
+The call is a little longer. The payoff is in the test. Given two pages, `/old` and `/fresh`, I can see what would have been deleted without setting up a store.
+
+```swift
+var removed = [String]()
+try await removeExpiredPages(pages, at: now) { removed.append($0) }
+#expect(removed == ["/old"])
+```
+
 A closure that captures a store can keep that store alive. Decide whether the closure escapes, whether callers may invoke it concurrently and what it captures. Several closures that must all reference the same transaction are a reason to pass the transaction itself.
 
 ### Assemble features where their dependencies live
@@ -74,7 +96,7 @@ func uploadMediaType(for format: some ExportFormat) -> String {
 }
 ```
 
-Remove just `var mediaType: String { get }` from the protocol, leaving both implementations in place. Both versions compile. A Swift 6.4 check produces these results.
+**Language behaviour** · Remove just `var mediaType: String { get }` from the protocol, leaving both implementations in place. Both versions compile. The [Swift 6.4 example](../Examples/LanguageChoices.swift) shows the two cases side by side. It reads the same `CSV` value through `FileFormat`, which requires only the suffix, and `ExportFormat`, which also requires the media type.
 
 | Expression | With the requirement | Without the requirement |
 | --- | --- | --- |

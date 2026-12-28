@@ -72,9 +72,11 @@ func firstTenExpiredPaths(in pages: [CachedPage], at cutoff: Date) -> [String] {
 }
 ```
 
-A lazy pipeline can limit the **result** without limiting how often a predicate runs. In the [Swift 6.4 comparison](../Examples/FirstTen.swift) only the first ten of 10,000 pages matched. Building the array with `lazy.filter`, `prefix(10)` and `map` made 20,001 predicate calls. The loop made ten. The exact count depends on the implementation. Use the loop when stopping at that match matters.
+**Measured cost** · In the [Swift 6.4 search example](../Examples/LanguageChoices.swift), the first match was third in an array of 10,000 elements. Both `contains(where:)` and [`first(where:)`](https://developer.apple.com/documentation/swift/sequence/first%28where%3A%29) took three predicate calls. An eager `filter` followed by `.first` took 10,000. All three have linear worst-case cost.
 
-An eager `filter` followed by `.first` evaluates the predicate across the input. [`first(where:)`](https://developer.apple.com/documentation/swift/sequence/first%28where%3A%29) can stop early. In the guide's Swift 6.4 check, a match at position three in 10,000 elements took 3 predicate calls versus 10,000. Both have linear worst-case cost. A claim about elapsed time would require a separate measurement.
+A lazy pipeline can limit the **result** without limiting how often a predicate runs. In the [first ten comparison](../Examples/FirstTen.swift), only the first ten of 10,000 pages matched. Building the array with `lazy.filter`, `prefix(10)` and `map` made 20,001 predicate calls. When the eleventh page also matched, that dropped to 22. The loop made ten calls in both cases. Use the loop when stopping at that match matters.
+
+These counts depend on the input and the standard library implementation. The examples count predicate calls. Measuring elapsed time would require a separate experiment.
 
 Use `map` for one output per input. Use `compactMap` only when discarding absent results is the intended contract. A parser that silently loses invalid records is usually a bad importer. Return or throw enough information to locate a bad record.
 

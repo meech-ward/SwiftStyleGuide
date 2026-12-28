@@ -1,5 +1,6 @@
 // Run on macOS with full Xcode and Swift 6.4 from this directory.
-// xcrun --sdk macosx swiftc -swift-version 6 -parse-as-library BackupState.swift -o /tmp/BackupState && /tmp/BackupState
+// work=$(mktemp -d)
+// xcrun --sdk macosx swiftc -swift-version 6 -parse-as-library BackupState.swift -o "$work/check" && "$work/check"
 // The driver copies temporary files. It controls when the caller acts on a displayed value.
 
 import Foundation
@@ -44,6 +45,7 @@ actor Backup {
   }
 
   // One worker calls this sequentially. A stop can arrive during the copy.
+  // The worker decides when to check its task flag. Here we handle what the copy reports.
   fileprivate func copyNext(_ copy: @Sendable (CopyGate) async throws -> Bool) async throws {
     guard status.phase != .stopped else { return }
     precondition(!copying && !status.ended)
@@ -198,7 +200,7 @@ enum Demo {
       try await run(timing)
     }
     try await run(.beforeCompletionReport, total: 3)
-    await checkCancellation()
+    await checkThrownCancellation()
     await checkOwnerRelease()
     await checkMissingFile()
   }
@@ -240,7 +242,7 @@ enum Demo {
     print("\(timing) | screen \(shown.label) | final \(actual.label)")
   }
 
-  private nonisolated static func checkCancellation() async {
+  private nonisolated static func checkThrownCancellation() async {
     let backup = Backup(fileCount: 2)
     let result = await Result {
       try await backup.copyNext { _ in throw CancellationError() }
@@ -248,7 +250,7 @@ enum Demo {
     guard case .failure(is CancellationError) = result else { fatalError("Lost cancellation") }
     let status = await backup.status
     precondition(status.phase == .stopped)
-    print("Cancelled copy stopped and propagated cancellation")
+    print("A thrown CancellationError stopped the backup and reached the caller")
   }
 
   private nonisolated static func checkOwnerRelease() async {

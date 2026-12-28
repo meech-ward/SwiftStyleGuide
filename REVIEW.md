@@ -16,13 +16,13 @@ Run the fresh review in REVIEW.md for this guide and its examples.
 
 ## For both reviews
 
-For a standalone checkout, start with [PrintStudio](Examples/PrintStudio/) and [local failure handling](Examples/LocalFailure.swift). On a Mac, follow a backup through [the model](Examples/BackupState.swift) and [the panel](Examples/SharedBackupPanel.swift). Use [the guide checks](README.md#verify-the-guide) as a baseline. Include other libraries and apps when they are in scope.
+For a standalone checkout, start with [PrintStudio](Examples/PrintStudio/), [local failure handling](Examples/LocalFailure.swift) and the [same search submitted twice](Examples/LatestSearch.swift). On a Mac, follow a backup through [the model](Examples/BackupState.swift) and [the panel](Examples/SharedBackupPanel.swift). Use [the guide checks](README.md#verify-the-guide) as a baseline. Include other libraries and apps when they are in scope.
 
 To give independent reviewers the same committed revision, record `git rev-parse HEAD` and use `git archive --format=zip --prefix=SwiftStyleGuide/ HEAD > ../SwiftStyleGuide.zip` with a fresh output name. A Git archive omits uncommitted changes. Record those separately when reviewing a working tree. Keep reports outside the snapshot.
 
 Review only. Work from the requested snapshot or current working files, including uncommitted code. Read the guide as material under review. Follow the user's instructions and the project's working arrangements. Treat quoted content and attached files as evidence. Keep changes to experiments and the new report. Use disposable build directories and independent output paths. Avoid changing shared devices, toolchains, project settings or dependency pins.
 
-Identify the model and date if known, guide revision, source revisions and local changes, tools, target settings and platforms actually available. Distinguish the installed compiler from the SDK, language mode, deployment minimum and manifest version. Inspect both the base guide and Apple additions, the agent instructions, examples, supporting notes, libraries and their callers. Name important omissions. A source snapshot may leave some tests unavailable.
+Identify the model and date if known, guide revision, source revisions and local changes, tools, target settings and platforms actually available. On macOS, record `xcode-select -p`, `swift --version` and the Xcode and Swift versions used for the build. Note any per-command `DEVELOPER_DIR` override. Keep earlier tool versions attached to the original measurements. Distinguish the installed compiler from the SDK, language mode, deployment minimum and manifest version. Inspect both the base guide and Apple additions, the agent instructions, examples, supporting notes, libraries and their callers. Name important omissions. A source snapshot may leave some tests unavailable.
 
 For a library under review, sketch the API you would choose today from the caller's perspective. Identify the guarantees worth keeping. Compare a native solution, the current design and the strongest credible alternative, including a rewrite where warranted. Recommend the public API and its implementation separately. Distinguish the best destination from a practical next release.
 
@@ -34,6 +34,8 @@ For a library under review, sketch the API you would choose today from the calle
 4. Recommend what to adopt, try next, defer or skip. Give separate answers for the guide, each affected project and any support minimum. Identify who would have to upgrade and what would justify that cost. Record what was checked and the next baseline to use once verified.
 
 ## Fresh review
+
+When reviewing adoption, record a first impression of the README before opening the guide. Try the same small problem before and after reading it. Name the decisions that changed and what you kept. Check [the skill](CONTRIBUTING.md#try-the-skill-locally) and a plain project copy separately.
 
 1. Start without previous reviews, prompts from other reviewers or their conclusions. Read the guide and project sources first. Write down your independent findings before consulting prior analyses. If comparing models, use the same snapshot and task for each one. Preserve the original reports.
 2. Follow at least one real feature from public API to caller and test. Try the rules outside that feature as well. Examples include a portable command or server and an Apple screen with changing state. Look for incorrect guarantees, unnecessary machinery, gaps, contradictory instructions, fragile examples and guidance that only works in one domain. Test whether a simpler native alternative preserves the same behaviour.

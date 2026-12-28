@@ -20,6 +20,18 @@ For example, the [report tests](../STYLE_GUIDE.md#9-test-the-promise-a-caller-re
 
 Confirm the test command built the relevant app, executable, library or extension before dropping a separate build step. A Release build can catch a compilation failure by itself. Run tests in Release when they exercise a risk that depends on the configuration. Repeat the full suite only when that adds useful evidence.
 
+### Where do I start in a Swift package?
+
+For a package with `Sources` and `Tests`, run these from the package root. Build any affected targets the test command leaves out. For apps, use the project’s build and test schemes.
+
+```sh
+swift --version
+swift test
+swift format lint --recursive Sources Tests
+```
+
+The compiler checks types, isolation, and availability. The formatter checks mechanical conventions. Tests show how the API behaves. In review, ask whether the API solves the right problem and what each abstraction buys the caller. [Decide which checks to enforce](#check-that-the-right-thing-ran) and build the shipping configuration before release.
+
 ## What counts as building an external client?
 
 Compile a separate target that imports the public module and uses its members from the files people would actually write. Use the consumer's isolation and upcoming-feature settings. When a dependency appears in the public API, try [stricter member import visibility](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0444-member-import-visibility.md). A public type alias can still leave a caller needing to import the original module to use one of its methods.
@@ -52,8 +64,8 @@ Set `REPORTS_STRICT=1` in that project's CI. A package-specific [environment var
 
 ## Check that the right thing ran
 
-- **Test selection** · On the tested toolchain a [`swift test`](https://docs.swift.org/main/documentation/packagemanagerdocs/swifttest/) filter that matched nothing printed a warning and exited successfully. Prefer running a small suite directly. When filtering, verify the expected suite ran using fresh test results. An empty report cannot establish success.
-- **Formatting** · In a clean, disposable CI checkout, format the agreed files and fail on a diff. [Strict lint](https://github.com/swiftlang/swift-format) also rejects findings that formatting leaves alone. Adopt individual lint rules deliberately.
+- **Test selection** · On the tested toolchain a [`swift test`](https://docs.swift.org/main/documentation/packagemanagerdocs/swifttest/) filter that matched nothing printed a warning and exited successfully. Prefer running a small suite directly. When filtering, verify the expected suite ran using fresh test results. An empty report cannot establish success. If documentation promises a specific example, check that case by name. An unrelated passing test can hide its absence in a count.
+- **Formatting** · In a clean, disposable CI checkout, format the agreed files and fail on a diff. [Strict lint](https://github.com/swiftlang/swift-format) also rejects findings that formatting leaves alone. Adopt individual lint rules deliberately. [This guide](../Scripts/check.sh) accepts the Swift 6.4 defaults with [these overrides](../.swift-format). Revisit the findings before changing the toolchain.
 - **Older projects** · Separate existing warnings and broad formatting changes from feature work. Deal with the existing findings or record specific exceptions before enabling a blocking check. Verify a new violation actually fails the job.
 
 Run `bash Examples/CheckCI.sh` from the guide folder with Swift 6.4 and a test-capable toolchain. It builds temporary packages, introduces deliberate failures and verifies their diagnostics. This is a toolchain experiment to revisit when Swift changes. It adds no recurring job to a project.

@@ -8,7 +8,7 @@ Apply the base guide first. Use the availability, isolation and framework rules 
 
 ## 1. Check the oldest runtime you support
 
-**New apps** · Choose the minimum OS for the people and devices you intend to reach. When several versions make sense, prefer the newer minimum, even if today's code works on older systems. That leaves room to use more of the SDK later without raising the minimum or maintaining a fallback.
+**New apps** · Choose the minimum OS for the people and devices you intend to reach. An internal package used only by that app can share its minimum. Choose a reusable library’s minimum for the clients it intends to serve. When several versions make sense, prefer the newer minimum, even if today's code works on older systems. That leaves room to use more of the SDK later without raising the minimum or maintaining a fallback.
 
 Before launch, ask who would need to update and who would need a different device. If the intended audience includes a fleet of tablets pinned to an older OS, support that version. If everyone already runs the latest stable OS, start there.
 
@@ -48,6 +48,8 @@ Put UI operations, UI-owned mutations and framework calls with a main-thread con
 The [target setting](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0466-control-default-actor-isolation.md) affects isolation inference in that module. Imported modules keep their own rules. [Caller isolation for async functions](STYLE_GUIDE.md#spend-concurrency-where-it-helps) is a separate choice.
 
 For example, with `MainActor` as the default and `ApproachableConcurrency` enabled, an ordinary async helper in the app can bring an `@concurrent` worker back to the main actor. Use `nonisolated` for a helper that can run wherever it is called. Use `@concurrent` on the async operation that should leave the caller's actor.
+
+For a value declared in a UI target that workers also construct, make the boundary explicit when necessary. The [backup example](Examples/BackupState.swift) uses `nonisolated struct BackupStatus: Sendable`. Its initializer and computed properties are usable away from the main actor. Check the inferred isolation before adding annotations.
 
 Treat a change to an existing target as a migration. Check public APIs and trace expensive work from both a UI caller and a worker. A clean build can still hide a change in where that work runs.
 
@@ -181,6 +183,8 @@ When sign-in can replace a whole interface, check [which state survives a change
 When a row switches from one job to another, [`.id(_:)`](https://developer.apple.com/documentation/swiftui/view/id%28_%3A%29) on the child that owns its display state resets that state with the job. Changing only the task ID restarts work but can leave the old job's value available to the new job's first body evaluation. Apply identity changes narrowly to preserve unrelated edits and focus elsewhere. If the row represents the same job across refreshes, use its stable job ID.
 
 Use [`.task(id:)`](https://developer.apple.com/documentation/swiftui/view/task%28id%3Aname%3Apriority%3Afile%3Aline%3A_%3A%29) for work scoped to a view and an input. SwiftUI can cancel the task when the view disappears and restarts it when the ID changes. Make the work cooperate with cancellation. Check that a result still belongs to the current input before committing it. Avoid escaping that lifetime by launching an untracked task inside the modifier.
+
+A second submission of “Ana” can be a retry. [The search screen](Examples/LatestSearch.swift) gives each submission a new identity and uses `.task(id: request?.id)`. Cancellation can save work. Checking that identity just before updating the screen keeps an old error from replacing newer results or clearing a newer spinner. The check works whichever task finishes first.
 
 A view can own a search for nearby devices. A session used by several windows belongs to a longer-lived owner. Closing a window can stop its observation while another window keeps recording. When a view initiates an action that must outlive it, delegate the action to the appropriate owner.
 

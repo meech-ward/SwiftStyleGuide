@@ -1,0 +1,55 @@
+// check-docs.py supplies the Swift excerpts from the dependencies and snapshot chapters.
+import Testing
+
+$pages
+$cleanup
+
+private final class Store {
+  var paths = [String]()
+  func remove(_ path: String) async throws { paths.append(path) }
+}
+
+private func removeExpiredPages(_ pages: [CachedPage], at cutoff: Date, from store: Store) async throws {
+  try await removeExpiredPages(pages, at: cutoff, remove: store.remove)
+}
+
+@Test func cleanupRemovesOnlyExpiredPages() async throws {
+  let now = Date(timeIntervalSince1970: 1_000)
+  let pages = [
+    CachedPage(path: "/fresh", expiresAt: now.addingTimeInterval(10)),
+    CachedPage(path: "/old", expiresAt: now.addingTimeInterval(-10)),
+  ]
+  do {
+    let store = Store()
+    $store
+    #expect(store.paths == ["/old"])
+  }
+  do {
+    let store = Store()
+    $method
+    #expect(store.paths == ["/old"])
+  }
+  $recording
+}
+
+// Each read sees a different batch. ReadingState.swift exercises the actual lock.
+private final class Progress {
+  var reads = 0
+  var current: (accepted: Int, rejected: Int) {
+    reads += 1
+    return (reads, reads)
+  }
+}
+
+@Test func onlySeparateReadsCanMixBatches() {
+  do {
+    let progress = Progress()
+    $mixed
+    #expect(processed == 3)
+  }
+  do {
+    let progress = Progress()
+    $snapshot
+    #expect(processed == 2)
+  }
+}

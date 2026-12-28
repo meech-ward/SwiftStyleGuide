@@ -1,6 +1,6 @@
 # Reading state that another task can change
 
-[Run the Swift example](../Examples/ReadingState.swift) with Swift 6.4 and a runtime that provides Synchronization. It uses only the standard library and Synchronization. There are two independent lessons.
+[Run the Swift example](../Examples/README.md#try-one-decision-in-isolation) with Swift 6.4 and a runtime that provides Synchronization. It uses only the standard library and Synchronization. There are two independent lessons.
 
 ## How can two correct reads produce the wrong answer?
 
@@ -17,7 +17,7 @@ let batch = progress.current
 let processed = batch.accepted + batch.rejected
 ~~~
 
-The example places the second commit explicitly between the reads to make that schedule repeatable. Bind one value when the fields have to agree. Publish them together too. Two separately protected properties still allow a mixed result. Choose payloads whose contents stay fixed after publication. A Sendable reference can provide safe access to an object that keeps changing.
+The [source](../Examples/ReadingState.swift) places the second commit explicitly between the reads to make that schedule repeatable. Bind one value when the fields have to agree. Publish them together too. Two separately protected properties still allow a mixed result. Choose payloads whose contents stay fixed after publication. A Sendable reference can provide safe access to an object that keeps changing.
 
 For a command based on a snapshot, have the owner validate the request against its current state. When a resource can be replaced under the same name, pass the identity of the particular instance the caller inspected.
 

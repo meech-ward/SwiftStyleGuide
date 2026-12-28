@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sam’s Swift Style Guide"
+  short_description: "Write and review Swift using Sam’s preferences"
+  default_prompt: "Use $sam-swift to review this change from the caller’s perspective."

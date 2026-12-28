@@ -6,7 +6,9 @@ Use the Swift toolchain's formatter everywhere. Check one `.swift-format` into t
 
 ## Set up a project
 
-If the guide lives under `docs/swift`, run this command from the project root to install the [shared configuration](../.swift-format). It leaves any existing file in place.
+Download [the configuration](../.swift-format) or copy it from the guide folder your agent used. Save it as `.swift-format` at the root of your project. Compare it with any existing configuration before adopting changes.
+
+If you keep the guide under `docs/swift`, this command leaves any existing file in place.
 
 ```sh
 cp -n docs/swift/.swift-format .swift-format

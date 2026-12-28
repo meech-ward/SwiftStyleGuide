@@ -1,118 +1,112 @@
-# Swift style guide
+# Sam’s Swift Style Guide
 
-**Version 1.0 · December 2026** · [Reference versions and updates](#when-swift-changes)
+Write modern Swift with APIs that make sense in autocomplete and tests that double as documentation.
 
-Write Swift that reads naturally at the call site. Prefer pure functions, inferred local types and explicit effects. Give types a job, such as protecting an invariant, representing a choice or owning a resource. Keep the same rules useful in a command-line tool, a server, a library and an app.
+Start with the [**Swift guide**](STYLE_GUIDE.md) for apps, libraries, servers and command-line tools. Add the [**Apple guide**](APPLE.md) for SwiftUI, navigation and Apple frameworks.
 
-**New thing? Hell yeah, let’s try it.** Look at every new feature. Wherever one fits, [try it on real code](STYLE_GUIDE.md#try-new-features) even if the current solution works well. Lean towards keeping improvements. The more an upgrade costs users, the more it should improve the project.
+[Browse by question](Swift/README.md) · [Run the examples](Examples/README.md) · [Use it with your agent](#use-it-with-your-agent) · [Get the formatter settings](.swift-format)
 
-## Start here
+## Take what you like
 
-**Building a small Swift package?** Start with [a print studio and two kiosks](Examples/PrintStudio/README.md). Follow the public calls into a small library, its manifest and five tests. The [base guide](STYLE_GUIDE.md) explains the decisions. Read the Apple sections when a target uses those frameworks.
+- [Swift](Swift/README.md) is organized around questions I ask in code review. Start with one you’re dealing with today.
+- [Research](Research/README.md) is where I try to break my own advice. What did I measure? When would I choose differently?
+- [Examples](Examples/README.md) are yours to run and change. Try [the test where Ana taps Leave on an old screen](Examples/PrintStudio/Tests/PrintStudioTests/PressDeskTests.swift). Should she lose her new spot in line?
+- For formatting, copy [`.swift-format`](.swift-format) into your project root and [set up your editor](Research/Formatting.md#set-up-a-project).
 
-| If you are working on… | Read |
-| --- | --- |
-| A Swift package, server, command-line tool or shared domain code | [Base Swift guide](STYLE_GUIDE.md) |
-| Designing, revising or publishing a library | [Reconsider the whole design](STYLE_GUIDE.md#reconsider-the-whole-library-design) · [Release policy](STYLE_GUIDE.md#maintain-the-current-release) · [Can an older compiler still get a fix?](Research/ToolchainSupport.md) |
-| Everyday implementation choices | [Values, functions and collections](Swift/ValuesAndFunctions.md) |
-| Setting up a formatter | [How do Xcode, other editors and the CLI agree?](Research/Formatting.md) · [Shared configuration](.swift-format) |
-| Choosing CI checks | [Which failures should stop a merge?](Research/ContinuousIntegration.md) · [SwiftPM experiment](Examples/CheckCI.sh) |
-| Naming and grouping related functions | [Methods, free functions and static namespaces](Swift/ValuesAndFunctions.md#use-swifts-natural-home-for-a-function) |
-| Awaiting work in a loop or consuming an asynchronous sequence | [Loops and asynchronous work](Swift/ValuesAndFunctions.md#loops-and-asynchronous-work) |
-| Reading changing state or switching what a view displays | [One snapshot per decision](Research/ReadingState.md) · [What should the first frame show?](APPLE.md#what-should-the-first-frame-show) |
-| Deciding what a slow or late subscriber receives | [Event delivery and recovery](STYLE_GUIDE.md#events) |
-| Preserving callback order or sharing a Dispatch queue (GCD) | [Do I need a serial queue or a custom executor?](Research/CallbacksAndQueues.md) · [Runnable comparison](Examples/OrderedCallbacks.swift) |
-| Choosing between a direct result and a job | [Operations and optional progress](STYLE_GUIDE.md#operations) |
-| Deciding when to override concurrency defaults | [Caller isolation, CPU work and task priority](STYLE_GUIDE.md#spend-concurrency-where-it-helps) |
-| Choosing the default actor for an Apple target | [Default isolation by target](APPLE.md#choose-the-default-isolation-for-each-target) |
-| Coordinating screens, swipes, deep links and sign-in | [Navigation as application logic](APPLE.md#treat-navigation-as-application-logic) · [Who owns navigation and screen state?](Research/NavigationAndPresentation.md) |
-| Deciding where to handle an error | [Choosing an error type](STYLE_GUIDE.md#choose-the-error-the-caller-needs) · [Keeping the success path flat](STYLE_GUIDE.md#guard-success-and-handle-failure-in-place) · [Runnable comparison](Examples/LocalFailure.swift) |
-| Interfaces, extensibility or testability | [Protocols and dependencies](Swift/ProtocolsAndDependencies.md) |
-| Sharing dependencies across features | [Feature assembly and resource lifetimes](Swift/ProtocolsAndDependencies.md#assemble-features-where-their-dependencies-live) |
-| Supplying dependencies to SwiftUI views | [Arguments or environment](APPLE.md#choose-between-arguments-and-the-environment) · [Who chooses where a conversation opens?](Research/NavigationAndPresentation.md#who-chooses-where-a-conversation-opens) |
-| Sharing algorithms and default implementations | [Protocol extensions](Swift/ProtocolsAndDependencies.md#decide-what-belongs-in-an-extension) |
-| Deciding what belongs in a module and when to generalize | [Responsibilities and shared behaviour](STYLE_GUIDE.md#8-put-policy-where-it-belongs) |
-| A framework adapter, app or extension on an Apple platform | [Base Swift guide](STYLE_GUIDE.md) and the relevant parts of [Swift on Apple platforms](APPLE.md) |
-| A change under review | [Swift review questions](STYLE_GUIDE.md#review-a-change) and [Apple experience checks](APPLE.md#6-review-the-actual-experience) when applicable |
-| Instructions for a coding agent | [Reusable AGENTS.md](AGENTS.md) |
+## Use it with your agent
 
-Use the guide by target. A package shared between a server and an iPhone app can use the base alone. SwiftUI, framework queues and app lifecycle belong in the Apple targets that encounter them.
+Try one review before installing anything. Give your agent a copy of this repo and point it at [AGENTS.md](AGENTS.md).
 
-**How to read the guide** · Separate what the language guarantees, what Swift programmers expect and what we prefer when several approaches work. **House style** records agreed defaults.
-
-| Kind of guidance | How to evaluate it | Example |
-| --- | --- | --- |
-| Language behaviour | Check the specification and a small program. | [An extension-only member can change which implementation runs.](Swift/ProtocolsAndDependencies.md#a-difference-you-can-test) |
-| Cost | Identify a resource and measure it on representative inputs. | [Stopping at the first match can save predicate calls.](Swift/ValuesAndFunctions.md#pick-the-algorithm-before-the-syntax) |
-| Swift convention | Check the API guidelines and comparable standard library APIs. | [Use a member when the operation has a natural receiver.](Swift/ValuesAndFunctions.md#use-swifts-natural-home-for-a-function) |
-| House style | Pick a consistent default and show a reason to depart from it. | [Infer local types until an explicit type conveys useful information.](Swift/ValuesAndFunctions.md#infer-locals-when-the-expression-tells-the-story) |
-
-## Find a rule
-
-| Swift | Apple additions |
-| --- | --- |
-| [Toolchains and portability](STYLE_GUIDE.md#1-choose-the-toolchain-deliberately) | [Deployment targets and API availability](APPLE.md#1-check-the-oldest-runtime-you-support) |
-| [Call sites](STYLE_GUIDE.md#2-write-the-call-site-first) · [Failure](STYLE_GUIDE.md#4-keep-failure-local-and-explicit) | [Framework adapters](APPLE.md#5-adapt-apple-frameworks-at-the-boundary) |
-| [Modelling data](STYLE_GUIDE.md#3-model-the-facts-the-caller-needs) · [State, events and operations](STYLE_GUIDE.md#5-separate-state-events-and-operations) | [SwiftUI storage](APPLE.md#3-choose-swiftui-storage-by-ownership) |
-| [Isolation and concurrency](STYLE_GUIDE.md#6-choose-isolation-and-concurrency-separately) | [Main actor and UI handoff](APPLE.md#2-keep-the-main-actor-available-for-ui-work) |
-| [Task lifetime](STYLE_GUIDE.md#7-give-work-an-owner-and-an-end) · [Architecture](STYLE_GUIDE.md#8-put-policy-where-it-belongs) | [View and scene lifetimes](APPLE.md#4-match-work-to-the-lifetime-that-needs-it) |
-| [Tests as usage examples](STYLE_GUIDE.md#9-test-the-promise-a-caller-relies-on) · [Code style](STYLE_GUIDE.md#10-make-code-easy-to-scan) | [Experience checks](APPLE.md#6-review-the-actual-experience) |
-
-## Use it in a project
-
-These files travel together and require no dependency. One option is to place this folder at `docs/swift/`. To use the guide across the repository, add a reference in the project's existing root instructions. A nested agent file alone has limited scope.
-
-```markdown
-For Swift changes, read docs/swift/AGENTS.md and follow the linked guidance
-for the targets being changed.
+```text
+Read AGENTS.md in Sam’s Swift guide. Review one function in my project.
+Show me the call site before and after. Which rule did you use?
+What gets easier? What would you leave alone? Don’t edit files.
 ```
 
-Match enforcement to the decision.
+**Want the latest guide?** The optional [sam-swift skill](skills/sam-swift/SKILL.md) checks `main` once per task and keeps a copy for offline use. Pinning the skill still lets the guide change.
 
-| Mechanism | What it can establish |
-| --- | --- |
-| Swift compiler and target builds | Language mode, actor isolation, type safety, platform availability |
-| Formatter and lint | Agreed mechanical conventions such as indentation and wrapping |
-| Behavioural tests | Examples of the promised behaviour, important edge cases and regressions |
-| Human and agent review | Whether the API expresses the right contract and whether an abstraction earns its cost |
+**Want everyone on the same version?** Commit a copy of the guide under `docs/swift/`, including the dotfiles and leaving out `.git/`. Tell your agent to read `docs/swift/AGENTS.md`. Review updates like any other change. This works offline without installing a skill.
 
-For a SwiftPM project with `Sources` and `Tests`, start with these checks on ordinary code changes. Build any affected targets the tests leave unchecked. Use the project's build and test schemes for app targets.
+<details>
+<summary>Install sam-swift with GitHub CLI or Git</summary>
+
+The [helper](skills/sam-swift/scripts/guide.sh) needs Git, a POSIX shell, a writable cache and access to this repository for its first download. You can ask your agent to do the setup.
+
+```text
+Install sam-swift from https://github.com/meech-ward/SwiftStyleGuide
+for this project. Use gh skill if available. Otherwise copy
+skills/sam-swift into your project skills folder. Preserve existing
+instructions and skills. Verify which guide revision you can read.
+```
+
+Or run this from your project root with [GitHub CLI](https://cli.github.com/manual/gh_skill_install). Check for `gh skill install --help` first. For Claude Code, change `codex` to `claude-code`.
 
 ```sh
-swift --version
-swift test
-swift format lint --recursive Sources Tests
+gh skill install meech-ward/SwiftStyleGuide sam-swift --agent codex --scope project
 ```
 
-Before shipping, build the release candidate in its shipping configuration and verify critical behaviour. For SwiftPM, use `swift build -c release`. The starter lint command gives feedback. For enforcement, [compare the formatted result](Research/ContinuousIntegration.md#check-that-the-right-thing-ran) and decide which lint diagnostics to enforce. Build and verify the Release configuration before merge when a change could behave differently there. If each merge deploys, check each merge before deployment.
-
-## Verify the guide
-
-From this folder run [the same command as CI](Scripts/check.sh) with Swift 6.4, Bash and Perl.
+Without `gh`, clone the guide alongside your project if you haven’t already.
 
 ```sh
-bash Scripts/check.sh
+git clone https://github.com/meech-ward/SwiftStyleGuide.git ../SwiftStyleGuide
 ```
 
-On macOS use macOS 26 or newer, full Xcode and Python 3.9 or newer. To select Xcode just for this check, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash Scripts/check.sh`. The Mac job always checks local Markdown links and matches the import examples in the two chapters to the runnable code. On Linux the Markdown checks run when Python 3.9+ is installed.
+Choose one [project skills folder](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference). This example uses `.agents/skills` for Codex. For Claude Code, use `.claude/skills`. In VS Code, check the selected agent’s locations before copying. Some agents share a folder. The copy stops if the skill already exists.
 
-The script verifies formatting on copies, runs the [standalone examples](Examples/CheckExamples.sh) in Debug and optimized builds, checks a deliberate isolation diagnostic, runs the [PrintStudio tests](Examples/PrintStudio/) and checks the Release demo's output. It runs the [native observation example](Examples/ImportProgress.swift) on both platforms. On the Mac it also compiles the SwiftUI views and runs the backup model. Inspect the rendered UI separately.
+```sh
+skills=.agents/skills
+test -f ../SwiftStyleGuide/skills/sam-swift/SKILL.md &&
+  mkdir -p "$skills" &&
+  mkdir "$skills/sam-swift" &&
+  cp -R ../SwiftStyleGuide/skills/sam-swift/. "$skills/sam-swift/"
+```
 
-[GitHub Actions](.github/workflows/check.yml) checks pushes to main and pull requests on macOS and Linux. The Mac job also runs [`bash Examples/CheckMightFail.sh`](Examples/CheckMightFail.sh) to exercise the optional failure helper. That separate check fetches MightFail 0.3.0. Use **Run workflow** to include the [CI experiment](Examples/CheckCI.sh), or run `bash Examples/CheckCI.sh` on a Mac to see which intentional mistakes the toolchain catches.
+In a new chat, select `$sam-swift` in [Codex](https://developers.openai.com/codex/skills/) or `/sam-swift` in [Claude Code](https://code.claude.com/docs/en/skills) and ask which guide it read. For [Xcode](https://developer.apple.com/documentation/Xcode/extending-and-customizing-agents), check the selected agent’s skills. If yours doesn’t list it, use the file prompt above.
 
-The guide uses its own [`.swift-format`](.swift-format) for the runnable examples. To adopt it in a project, [copy the file to the project root](Research/Formatting.md#set-up-a-project). See [the CI notes](Research/ContinuousIntegration.md) for the difference between formatting, lint and compiler warnings.
+The helper uses one revision for the task. If an update fails, it warns you and uses the last complete cached copy when available. [Update the skill](https://cli.github.com/manual/gh_skill_update) separately when the helper changes. Set `SAM_SWIFT_GUIDE` to an absolute local guide path to skip the network check. [Testing an unpublished checkout?](CONTRIBUTING.md#verify-the-guide)
+
+</details>
+
+To use the installed skill on every Swift change, add a line to your existing project instructions, such as `AGENTS.md` or `CLAUDE.md`.
+
+> Use sam-swift for Swift changes. Start at the call site. Show ordinary use in a test. This project’s explicit decisions take precedence.
+
+### Make it yours
+
+Pick a feature you’re proud of. Ask your agent, “What would you change in this guide to get code like mine?” Keep exceptions in your project instructions or adapt your own copy.
+
+## Where I use these ideas
+
+These three projects are on their **2.x preview branches**.
+
+- [AsyncObservable and AsyncEvents](https://github.com/meech-ward/AsyncObservable/tree/release/2.x) separate state from events. A temperature display needs the latest reading. A recorder needs to know [if it missed one](https://github.com/meech-ward/AsyncObservable/blob/release/2.x/Tests/AsyncEventsTests/DeliveryTests.swift).
+- [AsyncCoreBluetooth](https://github.com/meech-ward/AsyncCoreBluetooth/tree/release/2.x) lets a reader end with the connection or resume after a system reconnect. Readings during the gap can be lost.
+- [Nearby](https://github.com/meech-ward/AsyncCoreBluetoothExample/tree/release/2.x) shares one Bluetooth session across SwiftUI windows. Pick a device in one window and all the pickers close.
+
+I built [MightFail](https://github.com/might-fail/swift-might-fail) because I like to handle the error in a `guard` and keep going with the value. The helper gives you `any Error`. [Compare it with native Swift alternatives](Examples/LocalFailure.swift) that preserve the specific error type.
+
+## Why I made this
+
+This is how I design Swift apps and libraries. I start at the call site. Can I find the right function in autocomplete? What happens if I call it twice? Can I open a test and see the answer?
+
+I’ve been building iOS apps since 2008. I want to hand this guide to another developer or a coding agent and get back Swift I’d be happy to have written myself.
+
+## Contributing
+
+Disagree with a rule? [Show me the code that makes you want to break it](CONTRIBUTING.md).
+
+### Verify the guide
+
+Run `bash Scripts/check.sh` from the repo root. The [scripts](Scripts/) check the docs and run the examples locally and in [CI](.github/workflows/check.yml). On macOS 26 or later, use full Xcode. You can select it for one command.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash Scripts/check.sh
+```
+
+[Requirements and individual checks](CONTRIBUTING.md#verify-the-guide)
 
 ## When Swift changes
 
-Use the [update review or fresh review](REVIEW.md) for a new toolchain or an independent second opinion. Each includes a prompt you can paste into a new session.
+When Swift gets a new feature, my first thought is *hell yeah, let’s try it.* Then I [compare both versions](STYLE_GUIDE.md#try-new-features) and decide which one I’d rather maintain.
 
-**Reference environment** · Swift 6.4, Swift 6 language mode, Xcode 27.1 for Apple examples. These versions describe the examples. Each project chooses its own support window.
-
-Keep the reason for a rule separate from the spelling that works today. For example, a consumer that counts every event must still see two identical consecutive events. A future native API can replace an adapter once it preserves that guarantee.
-
-1. Review each new feature in the [Swift release announcements](https://www.swift.org/blog/) and the release notes for the SDKs the project uses. Read relevant [Swift Evolution](https://www.swift.org/swift-evolution/) proposals. Verify what shipped, what needs a flag and what changed by default.
-2. Ask where each feature could help, including places the guide already considers settled. [Try every plausible fit](STYLE_GUIDE.md#try-new-features). Revisit earlier experiments when an upgrade cost disappears.
-3. Recheck the [compiler, manifest, language settings and runtime](STYLE_GUIDE.md#1-choose-the-toolchain-deliberately) separately. Build the examples and test behaviour on the new toolchain and the oldest configurations the project still promises. Document migration work for public clients.
-4. Update the examples, reference environment and review instructions together. Retain a compatibility note only while a supported target needs it. Reopen a decision when its original reason no longer holds.
-
-When revisiting a decision, compare real call sites one question at a time. Record the chosen rule, its reason, a useful exception and how to verify it. Keep app-specific decisions in the app.
+The examples use Swift 6.4 in Swift 6 language mode. The reference builds use Swift 6.4.4 on Linux and Xcode 27.3 on macOS. [How I review new versions](REVIEW.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

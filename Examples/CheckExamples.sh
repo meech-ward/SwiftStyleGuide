@@ -11,8 +11,12 @@ if [[ "$(uname -s)" == Darwin ]]; then
 fi
 "${compiler[@]}" --version
 flags=(-swift-version 6 -enable-upcoming-feature ApproachableConcurrency -warnings-as-errors)
+samples=(
+  FirstTen LanguageChoices OrderedCallbacks LocalFailure LatestSearch
+  DeferredCommands ReadingState ImportProgress BackupState
+)
 for mode in -Onone -O; do
-  for sample in FirstTen OrderedCallbacks LocalFailure DeferredCommands ReadingState ImportProgress BackupState; do
+  for sample in "${samples[@]}"; do
     files=("$sample.swift")
     if [[ "$sample" == BackupState ]]; then
       if [[ $(uname -s) != Darwin ]]; then

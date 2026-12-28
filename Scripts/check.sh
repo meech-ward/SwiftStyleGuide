@@ -18,31 +18,52 @@ grep -Eq 'Swift version 6\.4([. ]|$)' "$work/version" || {
   echo "The example baseline is Swift 6.4. See the toolchain review in REVIEW.md." >&2
   exit 1
 }
-if [[ $(uname -s) == Darwin ]] || command -v python3 >/dev/null; then
-  python3 Scripts/check-docs.py
-else
-  echo "Skipping Markdown checks on Linux without Python. The Mac job checks them."
-fi
+sh Scripts/check-skill.sh
 cmp .swift-format Examples/PrintStudio/.swift-format
 for script in Scripts/*.sh Examples/*.sh; do bash -n "$script"; done
 studio=Examples/PrintStudio
 files=(Examples/*.swift "$studio/Package.swift" "$studio/Sources" "$studio/Tests")
 swift format lint --strict --configuration .swift-format --recursive "${files[@]}"
-# Format only disposable copies. The intentionally unformatted .swift.in stays untouched.
-mkdir "$work/format"
-cp -R "${files[@]}" "$work/format"
-swift format format --configuration .swift-format --recursive --in-place "$work/format"
+# Preserve paths so two packages can have files with the same name.
 for file in "${files[@]}"; do
-  diff -ru "$file" "$work/format/$(basename "$file")"
+  mkdir -p "$work/$(dirname "$file")"
+  cp -R "$file" "$work/$file"
+done
+swift format format --configuration .swift-format --recursive --in-place "$work/Examples"
+for file in "${files[@]}"; do
+  diff -ru "$file" "$work/$file"
 done
 
+# Reuse the disposable package to exercise the guide excerpts alongside PrintStudio.
+readme="$work/$studio/Tests/PrintStudioTests/README.swift"
+if [[ $(uname -s) == Darwin ]] || command -v python3 >/dev/null; then
+  python3 Scripts/check-docs.py --readme-tests "$readme"
+else
+  echo "Skipping Markdown and excerpt checks on Linux without Python. The Mac job checks them."
+fi
 bash Examples/CheckExamples.sh
 # PrintStudio has no external dependencies. All compiler warnings here are ours.
-options=(--package-path "$studio" --scratch-path "$work/studio" -j 1 -Xswiftc -warnings-as-errors)
-swift test "${options[@]}" 2>&1 | tee "$work/tests"
-grep -Eq 'Test run with ([5-9]|[1-9][0-9]+) tests .*passed' "$work/tests" || {
-  echo "Expected at least the five documented PrintStudio tests." >&2
-  exit 1
+options=(--package-path "$work/$studio" -j 1 -Xswiftc -warnings-as-errors)
+swift test "${options[@]}" --disable-xctest --xunit-output "$work/tests.xml"
+# A different passing test cannot stand in for the examples we advertise.
+if [[ -f "$readme" ]]; then
+  python3 - "$work"/tests*.xml <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+required = {
+    "aLateLeaveFromAnOldScreenKeepsTheNewPlace", "aTicketFromAnotherDeskCannotRemoveTheSameMembersNewPlace",
+    "cleanupRemovesOnlyExpiredPages", "onlySeparateReadsCanMixBatches",
 }
+for report in sys.argv[1:]:
+    for case in ET.parse(report).iter("testcase"):
+        if case.find("skipped") is None:
+            required.discard(case.attrib["name"].split("(")[0])
+if required:
+    raise SystemExit("Missing or skipped examples: " + ", ".join(sorted(required)))
+PY
+else
+  grep -q '<testcase ' "$work"/tests*.xml || { echo "No PrintStudio tests ran." >&2; exit 1; }
+fi
 swift run "${options[@]}" -c release KioskDemo | tee "$work/demo"
 grep -Fxq 'Calling ticket 2: ben' "$work/demo"

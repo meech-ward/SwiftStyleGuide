@@ -1,5 +1,6 @@
 // Swift 6.4. From this directory, compile with
-// swiftc -swift-version 6 -parse-as-library LocalFailure.swift -o /tmp/local-failure && /tmp/local-failure
+// work=$(mktemp -d)
+// swiftc -swift-version 6 -parse-as-library LocalFailure.swift -o "$work/check" && "$work/check"
 // Link MightFail to run the tuple version alongside the dependency-free version.
 #if canImport(MightFail)
   import MightFail
@@ -84,13 +85,36 @@ private actor Directory {
     actions.append(.open(account))
   }
 
+  // When each outcome is the last action, one switch can express the entire decision.
+  func usingSwitch(_ email: String) async {
+    activeLookups += 1
+    defer { activeLookups -= 1 }
+
+    let result = await Result { () async throws(Directory.Problem) in
+      try await directory.lookup(email)
+    }
+    guard !Task.isCancelled else { return }
+    switch result {
+    case .success(.some(let account)): actions.append(.open(account))
+    case .success(.none): actions.append(.invite(email))
+    case .failure(let error): recover(error)
+    }
+  }
+
+  private func nextAction(for email: String) async throws(Directory.Problem) -> Action {
+    guard let account = try await directory.lookup(email) else {
+      return .invite(email)
+    }
+    return .open(account)
+  }
+
   func usingCatch(_ email: String) async {
     activeLookups += 1
     defer { activeLookups -= 1 }
 
-    let match: Account?
+    let action: Action
     do {
-      match = try await directory.lookup(email)
+      action = try await nextAction(for: email)
     }
     catch {
       guard !Task.isCancelled else { return }
@@ -98,11 +122,7 @@ private actor Directory {
       return
     }
     guard !Task.isCancelled else { return }
-    guard let account = match else {
-      actions.append(.invite(email))
-      return
-    }
-    actions.append(.open(account))
+    actions.append(action)
   }
 
   private func recover(_ error: Directory.Problem) {
@@ -122,6 +142,10 @@ private actor Directory {
     let native = Lookup()
     await verify(native, using: native.usingCatch)
     print("Typed catch passed")
+
+    let terminal = Lookup()
+    await verify(terminal, using: terminal.usingSwitch)
+    print("Terminal switch passed")
 
     #if canImport(MightFail)
       let paired = Lookup()
