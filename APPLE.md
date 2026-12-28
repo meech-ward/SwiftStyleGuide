@@ -192,6 +192,8 @@ A view can own a search for nearby devices. A session used by several windows be
 
 Persist durable choices separately from runtime facts. A saved device identifier means the user selected it. On launch, check availability, permissions, connection and required capabilities again. Give the user a way to recover if the saved resource has disappeared.
 
+Try an explicit Stop, close the last window, then reopen it while the resource is unavailable. When it returns, check what starts automatically and which action the user can take. If Stop still applies, show a way to resume. A spinner needs actual work behind it.
+
 ## 5. Adapt Apple frameworks at the boundary
 
 Understand the underlying callback contract before promising an async result. Keep framework objects, delegate registration, pending requests and teardown together where the SDK permits them to be used. A framework may deliver callbacks on a queue you select or on one it specifies. Wrapping the delegate in an actor alone does not change the delivery queue.

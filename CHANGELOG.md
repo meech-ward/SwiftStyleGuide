@@ -6,6 +6,8 @@ This tracks changes a reader or a project adopting the guide might care about. T
 
 ## Unreleased
 
+- Added a [window reopening check](APPLE.md#4-match-work-to-the-lifetime-that-needs-it) for saved selections after an explicit stop.
+- Clarified when a [function argument](Swift/ProtocolsAndDependencies.md#if-i-only-need-one-function-give-me-the-function) needs `@Sendable` and why the caller’s cancellation flag can differ from a thrown cancellation.
 - Added [a snapshot and subscription example](Examples/CurrentAndChanges.swift). Clarified how to target delayed commands, apply a fallback after a successful lookup and test the installation instructions in a fresh consumer.
 - Added [sam-swift](skills/sam-swift/SKILL.md) with project installation, guide updates, offline fallback and a local override.
 - Added a starting point for reading the guide, trying it with an agent, and adapting it to a project.

@@ -170,13 +170,16 @@ For an open-ended throwing operation, [MightFail](https://github.com/might-fail/
 let (error, contents) = await mightFail { try await files.read(url) }
 guard !Task.isCancelled else { return }
 guard let contents else {
+  if error is CancellationError { return }
   report(error)
   return
 }
 display(contents)
 ```
 
-Keep helpers optional for clients. The current tuple exposes `any Error` and supplies a placeholder on success. Read the error only inside the failure branch. For a `Void` operation, use `let (error, _, success) = …` followed by `guard success else { … }`. A short `do/catch` can also assign a `let` and exit on failure.
+This screen stays quiet if its task was cancelled or if the [operation threw `CancellationError`](Examples/BackupState.swift). A dependency can throw that error while the caller’s task is still active. A cancelled task can also receive a value from a dependency that finished anyway.
+
+Keep helpers optional for clients. The current tuple exposes `any Error` and supplies a placeholder on success. Read the error only inside the failure branch. For a `Void` operation, use `let (error, _, success) = …` followed by `guard success else { … }`. A short `do/catch` can also assign a `let` and exit on failure. If a helper’s `@Sendable` closure rejects a [plain function argument](Swift/ProtocolsAndDependencies.md#if-i-only-need-one-function-give-me-the-function), try native `Result` before requiring every caller to change.
 
 If the operation returns `Account?`, MightFail’s result is `Account??`. A successful miss is `.some(nil)`, so `match ?? cachedAccount` skips the fallback. First use `guard let match else { … }` to handle failure. Then `match ?? cachedAccount` applies to the lookup itself. Checking `success` alone leaves both optional layers in place.
 

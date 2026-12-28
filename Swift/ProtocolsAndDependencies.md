@@ -39,6 +39,10 @@ try await removeExpiredPages(pages, at: now) { removed.append($0) }
 #expect(removed == ["/old"])
 ```
 
+With this guide’s [package settings](../STYLE_GUIDE.md#spend-concurrency-where-it-helps), the cleanup loop can stay on the caller’s actor and await one removal at a time. Start with an ordinary function parameter here. Adding `@Sendable` would reject the test’s capture of `removed`. Require it when the operation must be safe to share across isolation domains.
+
+For a helper that simply awaits its argument, test a plain function and a closure using actor-owned state. In Swift 6.4, `await Result { try await lookup(key) }` accepts both. When that behaviour is part of a public API, [check the isolation of both the helper and its closure](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md). An awaited function still follows its own isolation.
+
 A closure that captures a store can keep that store alive. Decide whether the closure escapes, whether callers may invoke it concurrently and what it captures. Several closures that must all reference the same transaction are a reason to pass the transaction itself.
 
 ### Assemble features where their dependencies live
