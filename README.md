@@ -2,6 +2,10 @@
 
 Write modern Swift with APIs that make sense in autocomplete and tests that double as documentation.
 
+This is how I design Swift apps and libraries. I start at the call site. Can I find the right function in autocomplete? What happens if I call it twice? Can I open a test and see the answer?
+
+I’ve been building iOS apps since 2008. I want to hand this guide to another developer or a coding agent and get back Swift I’d be happy to have written myself.
+
 Start with the [**Swift guide**](STYLE_GUIDE.md) for apps, libraries, servers and command-line tools. Add the [**Apple guide**](APPLE.md) for SwiftUI, navigation and Apple frameworks.
 
 [Browse by question](Swift/README.md) · [Run the examples](Examples/README.md) · [Use it with your agent](#use-it-with-your-agent) · [Get the formatter settings](.swift-format)
@@ -23,7 +27,7 @@ Show me the call site before and after. Which rule did you use?
 What gets easier? What would you leave alone? Don’t edit files.
 ```
 
-**Want the latest guide?** The optional [sam-swift skill](skills/sam-swift/SKILL.md) checks `main` once per task and keeps a copy for offline use. Pinning the skill still lets the guide change.
+**Want the latest guide?** The optional [sam-swift skill](skills/sam-swift/SKILL.md) checks `main` once per task and keeps a copy for offline use. Pinning the skill doesn’t pin the guide.
 
 **Want everyone on the same version?** Commit a copy of the guide under `docs/swift/`, including the dotfiles and leaving out `.git/`. Tell your agent to read `docs/swift/AGENTS.md`. Review updates like any other change. This works offline without installing a skill.
 
@@ -84,12 +88,6 @@ These three projects are on their **2.x preview branches**.
 - [Nearby](https://github.com/meech-ward/AsyncCoreBluetoothExample/tree/release/2.x) shares one Bluetooth session across SwiftUI windows. Pick a device in one window and all the pickers close.
 
 I built [MightFail](https://github.com/might-fail/swift-might-fail) because I like to handle the error in a `guard` and keep going with the value. The helper gives you `any Error`. [Compare it with native Swift alternatives](Examples/LocalFailure.swift) that preserve the specific error type.
-
-## Why I made this
-
-This is how I design Swift apps and libraries. I start at the call site. Can I find the right function in autocomplete? What happens if I call it twice? Can I open a test and see the answer?
-
-I’ve been building iOS apps since 2008. I want to hand this guide to another developer or a coding agent and get back Swift I’d be happy to have written myself.
 
 ## Contributing
 

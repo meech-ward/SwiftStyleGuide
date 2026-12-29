@@ -179,7 +179,9 @@ display(contents)
 
 This screen stays quiet if its task was cancelled or if the [operation threw `CancellationError`](Examples/BackupState.swift). A dependency can throw that error while the caller’s task is still active. A cancelled task can also receive a value from a dependency that finished anyway.
 
-Keep helpers optional for clients. The current tuple exposes `any Error` and supplies a placeholder on success. Read the error only inside the failure branch. For a `Void` operation, use `let (error, _, success) = …` followed by `guard success else { … }`. A short `do/catch` can also assign a `let` and exit on failure. If a helper’s `@Sendable` closure rejects a [plain function argument](Swift/ProtocolsAndDependencies.md#if-i-only-need-one-function-give-me-the-function), try native `Result` before requiring every caller to change.
+Keep helpers optional for clients. Read the tuple’s `any Error` only on failure. Success carries a placeholder. For a `Void` operation, use `let (error, _, success) = …` followed by `guard success else { … }`.
+
+A short `do/catch` can also assign a `let` and exit on failure. If a helper’s `@Sendable` closure rejects a [plain function argument](Swift/ProtocolsAndDependencies.md#if-i-only-need-one-function-give-me-the-function), try native `Result` before requiring every caller to change.
 
 If the operation returns `Account?`, MightFail’s result is `Account??`. A successful miss is `.some(nil)`, so `match ?? cachedAccount` skips the fallback. First use `guard let match else { … }` to handle failure. Then `match ?? cachedAccount` applies to the lookup itself. Checking `success` alone leaves both optional layers in place.
 
@@ -261,7 +263,7 @@ final class ImportProgress {
 }
 ```
 
-[Transactional observation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0475-observed.md) evaluates on first demand. Several changes before the next evaluation can produce a single snapshot. While the import runs, `outcome` is `nil`. The owner calls `finish` with the actual outcome. A reader that needs the final count and outcome reads `await progress.status` together after iteration. The sequence can end before delivering the last count. [Run all three outcomes with a late reader](Examples/ImportProgress.swift).
+[Transactional observation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0475-observed.md) evaluates on first demand. Several changes can produce one snapshot, and the sequence can end before delivering the last count. When the import finishes, read `await progress.status` to get the final count and outcome together. [Run all three outcomes with a late reader](Examples/ImportProgress.swift).
 
 Cancel the reader’s task when it leaves early. Check cancellation before treating the end as completion. The weak capture helps when the closure runs again. Releasing the owner alone may leave a waiting reader asleep.
 
@@ -355,7 +357,7 @@ Start with the owner of mutable data. Then decide which work can usefully overla
 
 **House style** · Start with Swift's scheduler and inherited task priority. Express independent work with structured concurrency. Change scheduling or limit the work in flight when a resource constraint or measurements justify it. Check both how quickly the work finishes and how responsive the rest of the system stays.
 
-For new packages, keep the [Swift 6.4 package template's](https://github.com/swiftlang/swift-package-manager/blob/swift-6.4.0-RELEASE/Sources/Workspace/InitPackage.swift#L420-L442) `ApproachableConcurrency` setting. It [includes](https://github.com/swiftlang/swift/blob/swift-6.4.0-RELEASE/lib/Frontend/CompilerInvocation.cpp#L921-L928) `NonisolatedNonsendingByDefault`. Ordinary nonisolated async functions then stay on the caller's actor when there is one. [Default actor isolation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0466-control-default-actor-isolation.md) is a separate choice.
+For new packages, keep the [Swift 6.4 package template's](https://github.com/swiftlang/swift-package-manager/blob/swift-6.4.0-RELEASE/Sources/Workspace/InitPackage.swift#L420-L442) `ApproachableConcurrency` setting. It [includes](https://github.com/swiftlang/swift/blob/swift-6.4.0-RELEASE/lib/Frontend/CompilerInvocation.cpp#L1009-L1016) `NonisolatedNonsendingByDefault`. Ordinary nonisolated async functions then stay on the caller's actor when there is one. [Default actor isolation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0466-control-default-actor-isolation.md) is a separate choice.
 
 `async` permits suspension. While a task is suspended it frees its executor for other work. The synchronous work before and after a suspension still runs somewhere. A `Task { ... }` can inherit the enclosing actor. Wrapping a slow computation in one can still block the UI.
 

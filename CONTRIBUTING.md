@@ -12,6 +12,8 @@ If you disagree with a recommendation, show the caller before and after. What ge
 - Keep the rule short. When a decision needs a longer explanation, add a question to [Research/](Research/README.md) and link it from the rule. Say what you tried and where the conclusion stops applying.
 - Put a focused reproduction in [Examples/](Examples/README.md) when a reader needs to see the behaviour. For a test, show one ordinary use first. Add a case when it catches a distinct mistake. [The testing section](STYLE_GUIDE.md#9-test-the-promise-a-caller-relies-on) explains how to choose.
 - When a default changes, update the corresponding [agent instructions](AGENTS.md) and describe the effect on projects using the guide in the [changelog](CHANGELOG.md). Keep the distinction between a language guarantee and a preference clear.
+- Show the smallest affected call when adding a rule. For a surprising compiler result, link the relevant specification or API contract. Make timing and ordering examples runnable. Distinguish language guarantees, measurements, conventions and personal preferences.
+- Keep relative links inside the guide so a copied folder works on its own.
 
 ## Verify the guide
 

@@ -2,6 +2,12 @@
 
 Use [STYLE_GUIDE.md](STYLE_GUIDE.md) for Swift code. Add [APPLE.md](APPLE.md) for Apple SDK boundaries and UI targets. These paths are relative to this file. The [Swift index](Swift/README.md) links to specific decisions. See [examples](Examples/README.md) for runnable code and [research](Research/README.md) for the reasoning behind the rules.
 
+## Start here
+
+Start with the call someone will write. Can they find it in autocomplete? What happens if they call it twice? Prefer functions that turn values into values. Give each changing fact one owner. Handle failure early and keep the success path flat.
+
+Write the ordinary test as a usage example. Compare [PressDesk](Examples/PrintStudio/Sources/PrintStudio/PressDesk.swift) with [the tests for a late button press](Examples/PrintStudio/Tests/PrintStudioTests/PressDeskTests.swift). Respect the project's existing decisions and leave unrelated code alone.
+
 ## Before choosing an implementation
 
 - Read the project's instructions and inspect the actual target, compiler, language mode, isolation settings, minimum runtimes and tests. Follow the project's specific contract where it differs from a default here.
@@ -38,6 +44,6 @@ Use [STYLE_GUIDE.md](STYLE_GUIDE.md) for Swift code. Add [APPLE.md](APPLE.md) fo
 - Build and verify the shipping configuration before release, including every merge that deploys. Require a Release build before merge when the change could behave differently in Release. Report what was verified, any compatibility or behavioural change, and what still requires a different platform or a real device.
 - Use the project's [shared formatter settings](Research/Formatting.md) and selected toolchain. For new projects, copy the guide's [`.swift-format`](.swift-format) into the project root. Keep broad formatting changes separate from behaviour changes.
 
-When editing this guide, keep general advice in the base or its Swift chapters and Apple-specific responsibilities in the addition. Distinguish language guarantees, measured costs, Swift conventions and house preferences. When plausible code compiles but gives a surprising result, show a small example, link the relevant specification or API contract and make the example runnable when timing or ordering matters. When a new decision is needed, show the smallest caller that would be affected and record the outcome with the rule. Follow [the release review](README.md#when-swift-changes) when the toolchain changes.
+## Editing the guide
 
-Keep the rule short. When a decision needs a longer explanation, put it in `Research/` and link it from the rule and the [research index](Research/README.md) using the question a reader would ask. Include the tradeoffs, evidence, limitations and primary sources. Keep local links inside this guide so the folder works when copied.
+Follow [Contributing](CONTRIBUTING.md) and use the [release review](README.md#when-swift-changes) for toolchain changes.
