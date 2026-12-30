@@ -17,7 +17,7 @@ Read the [caller](PrintStudio/Sources/KioskDemo/main.swift), [implementation](Pr
 
 ## Try one decision in isolation
 
-- [LatestSearch.swift](LatestSearch.swift) submits the same search twice. An old reply can’t clear the new spinner and an old error can’t replace a successful empty result.
+- [LatestSearch.swift](LatestSearch.swift) submits the same search twice. An old reply can’t clear the new spinner and an old error can’t replace a successful empty result. It also checks that a stopped search stays idle when a match arrives.
 - [LanguageChoices.swift](LanguageChoices.swift) counts predicate calls and shows how a protocol requirement changes the media type a caller receives.
 - [FirstTen.swift](FirstTen.swift) counts how many times a predicate runs when you only need ten matches.
 - [LocalFailure.swift](LocalFailure.swift) compares a guard, a short catch and a terminal switch on the same typed lookup. [CheckMightFail.sh](CheckMightFail.sh) also runs the optional MightFail version on a Mac.

@@ -119,5 +119,18 @@ private enum CheckSearch {
       fatalError("The current result should be visible")
     }
     print("Repeated search kept the newer empty result, spinner and matches")
+
+    // Stop without submitting a replacement. The lookup still delivers its reply.
+    let stopped = search.submit("Ben")
+    var received: String?
+    await search.run(stopped) { query in
+      received = query
+      search.stop()
+      return ["Ben"]
+    }
+    guard received == "Ben" else { fatalError("The lookup never received the search") }
+    guard case .idle = search.state else { fatalError("A late reply revived a stopped search") }
+
+    print("A stopped search stayed idle after its reply arrived")
   }
 }

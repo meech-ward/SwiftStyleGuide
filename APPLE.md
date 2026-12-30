@@ -229,4 +229,8 @@ For a view that inherits context, try it under a different provider. Check which
 
 For navigation, check the visible destination and what Back does next. Where relevant, cancel a swipe, switch sections, restore an offscreen detail and change accounts while a link is resolving. Verify that another account cannot see the previous user's history or drafts.
 
+Open a detail screen directly in a fresh window. If the user can add a favourite before visiting the list, check that it appears under the right account when the list opens.
+
+Open the same menu in two windows. If both offer **Add to Favourites**, choosing both should leave one favourite. Recheck the account and item when the user acts. If the item is already a favourite, leave it there. A blind `toggle()` would remove it.
+
 For framework work, trace a callback from the OS to its consumers. Which work touches the main actor? What keeps running when a view goes away? What happens after invalidation or reconnection? Include those answers in the tests or the API documentation.

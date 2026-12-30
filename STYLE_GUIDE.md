@@ -328,6 +328,8 @@ let file = try await export(report, subprogress: progress.subprogress(assigningC
 
 Use the result to decide whether the operation succeeded. Test a failure after the last page is encoded. The progress bar can reach 100% even if saving the file fails.
 
+Name the step that actually finished. If `try await save(document)` returns as soon as a queue accepts the request, the caller might close the document before the write succeeds. Call that step `enqueueSave(document)`. Show how a caller can wait for the write and handle a failure.
+
 Return a job when callers need to manage work with its own [identity or lifetime](#7-give-work-an-owner-and-an-end). For example, `let job = try await startExport(report)` can mean a queue accepted the export. Let a caller retrieve the outcome even if the job finished before it started waiting. Specify who can cancel the work and what happens when one caller stops waiting.
 
 ## 6. Choose isolation and concurrency separately
@@ -463,6 +465,8 @@ Choose the simplest test that can catch the mistake. A value test covers the dis
 
 Use [Swift Testing](https://github.com/swiftlang/swift-testing) where supported. Give each test its own mutable state. Control time, inputs and callback order. For deferred commands, verify [what actually ran](Research/CallbacksAndQueues.md#can-an-earlier-reply-start-work-on-a-closed-connection) as well as the result the caller received. Exercise real product code and fake only the boundary the test needs to control.
 
+A test for a late reply should fail if the request never starts. In [the search example](Examples/LatestSearch.swift), the lookup records the query, stops the search and then returns a match. Check both that the lookup received the query and that the search stayed idle. Checking only the final screen would also pass if the app skipped the search entirely.
+
 For a stream, require the expected elements to arrive. An assertion inside a loop can pass when the stream ends without producing anything. Check termination when it matters, bound potentially endless waits and use synchronization instead of sleeps. Pick the orderings that affect the promise, such as a cancelled request completing after a new one has started.
 
 **Before merging a code change** · Check formatting, build the affected targets in Debug and run the relevant behavioural tests. Treat compiler warnings in the source and tests we own as errors on the project's selected stable toolchain. Confirm the intended tests ran. Skip a separate build when the test run already built those targets in that configuration.
@@ -497,5 +501,5 @@ Check the configuration into the project root. Use the same Swift toolchain and 
 - Can an old result overwrite a newer decision after suspension?
 - What stops the work, releases the resource and wakes a waiting caller on failure?
 - What does this test teach a caller or catch that the others would miss?
-- Can a test fail if the expected callback never runs?
+- Would the test fail if the request never started or the expected callback never ran?
 - Does this change introduce an unnecessary platform, actor or package dependency?
