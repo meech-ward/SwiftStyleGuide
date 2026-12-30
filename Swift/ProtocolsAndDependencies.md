@@ -114,7 +114,7 @@ The text defaults here illustrate dispatch. For a library supporting binary form
 
 ### When a default hides work
 
-Swift's `Collection` declares [`isEmpty` as a requirement](https://github.com/swiftlang/swift/blob/swift-6.4.0-RELEASE/stdlib/public/core/Collection.swift#L492) and [supplies a default](https://github.com/swiftlang/swift/blob/swift-6.4.0-RELEASE/stdlib/public/core/Collection.swift#L1040-L1042) that compares the start and end indices. A conformer can use that implementation or supply its own.
+Swift's `Collection` declares [`isEmpty` as a requirement](https://github.com/swiftlang/swift/blob/swift-6.4.0-RELEASE/stdlib/public/core/Collection.swift#L492) and [supplies a default](https://github.com/swiftlang/swift/blob/swift-6.4.0-RELEASE/stdlib/public/core/Collection.swift#L1087-L1089) that compares the start and end indices. A conformer can use that implementation or supply its own.
 
 Consider a store for binary files with `data(for:)` and `contains(_:)` as requirements. The caller writes `try await store.contains(key)` either way. A default of `try await data(for: key) != nil` is convenient for an in-memory store. On disk it could read a 500 MB file to answer a yes-or-no question. A metadata lookup may also succeed when reading the contents would fail.
 

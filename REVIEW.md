@@ -46,6 +46,6 @@ When reviewing adoption, record a first impression of the README before opening 
 
 Start with a short recommendation. For each material finding give the specific file and passage, caller-visible impact, smallest useful change, evidence and remaining uncertainty. Include a focused reproduction or a before-and-after call site when it clarifies the choice. Mark what was run, read or inferred. Skip cosmetic objections without a consequence.
 
-Save the report under a new directory in `SwiftReviews/` named for the date, review type and reviewer, or use the location supplied by the user. Return Markdown if filesystem access is unavailable. Never overwrite an earlier run.
+Save the report in a new directory outside the guide named for the date, review type and reviewer, or use the location supplied by the user. Return Markdown if filesystem access is unavailable. Never overwrite an earlier run.
 
 When combining reviews, group duplicate findings, test consequential disagreements, and distinguish verified defects from decisions about taste. Compare new findings against the same baseline. Bring the first consequential unresolved choice to the owner with an example and a recommendation. Leave code, support policy and guide rules intact until the owner agrees.
