@@ -81,8 +81,6 @@ Pick a feature you’re proud of. Ask your agent, “What would you change in th
 
 ## Where I use these ideas
 
-These three projects are on their **2.x preview branches**.
-
 - [AsyncObservable and AsyncEvents](https://github.com/meech-ward/AsyncObservable/tree/release/2.x) separate state from events. A temperature display needs the latest reading. A recorder needs to know [if it missed one](https://github.com/meech-ward/AsyncObservable/blob/release/2.x/Tests/AsyncEventsTests/DeliveryTests.swift).
 - [AsyncCoreBluetooth](https://github.com/meech-ward/AsyncCoreBluetooth/tree/release/2.x) lets a reader end with the connection or resume after a system reconnect. Readings during the gap can be lost.
 - [Nearby](https://github.com/meech-ward/AsyncCoreBluetoothExample/tree/release/2.x) shares one Bluetooth session across SwiftUI windows. Pick a device in one window and all the pickers close.
