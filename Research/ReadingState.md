@@ -1,6 +1,6 @@
 # Reading state that another task can change
 
-[Run the Swift example](../Examples/README.md#try-one-decision-in-isolation) with Swift 6.4 and a runtime that provides Synchronization. It uses only the standard library and Synchronization. There are two independent lessons.
+[Run the Swift example](../Examples/README.md#try-one-decision-in-isolation) with Swift 6.4 and a runtime that provides Synchronization. It uses only the standard library and Synchronization.
 
 ## How can two correct reads produce the wrong answer?
 
@@ -20,6 +20,20 @@ let processed = batch.accepted + batch.rejected
 The [source](../Examples/ReadingState.swift) places the second commit explicitly between the reads to make that schedule repeatable. Bind one value when the fields have to agree. Publish them together too. Two separately protected properties still allow a mixed result. Choose payloads whose contents stay fixed after publication. A Sendable reference can provide safe access to an object that keeps changing.
 
 For a command based on a snapshot, have the owner validate the request against its current state. When a resource can be replaced under the same name, pass the identity of the particular instance the caller inspected.
+
+## What can a reader act on?
+
+An upload has three attempts left. The first request fails. You already know you’ll try again. What should a screen that closes on `.failed` see?
+
+| Question | Answer |
+| --- | --- |
+| What’s the upload doing? | Retrying |
+| What happened to the request? | It failed |
+| How did the upload end? | We don’t know yet |
+
+Publish `.retrying` once. When the last attempt fails and you’re giving up, publish `.failed`. If anyone needs every failed attempt, deliver those events separately.
+
+Two calls to `yield` in one actor turn are still two publications. [A one-element buffer](https://developer.apple.com/documentation/swift/asyncstream/continuation/bufferingpolicy/bufferingnewest%28_%3A%29) can discard a queued value. It can’t recall one [already delivered to a waiting iterator](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0314-async-stream.md#proposed-solution). [Observations](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0475-observed.md) can combine changes made within one synchronous turn on the model’s actor. An independent reader with direct access to a published snapshot can run between two sends.
 
 ## Who keeps the work alive?
 
