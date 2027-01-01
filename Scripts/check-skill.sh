@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
-trap 'rm -R "$work"' EXIT
+trap 'rm -rf "${work:?}"' EXIT
 work=$(cd "$work" && pwd -P)
 export HOME="$work" XDG_CACHE_HOME="$work/cache with spaces"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$work/gitconfig" GIT_ALLOW_PROTOCOL=file

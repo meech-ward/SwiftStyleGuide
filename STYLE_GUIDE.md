@@ -216,6 +216,8 @@ Before choosing an API, decide what someone who arrives late should receive and 
 
 A subscriber arriving after a reading of 60 might want to display 60 immediately. Counting that replay as another sample would corrupt a recording. Equally, two real samples of 60 are two events even if the display stays the same.
 
+**Publish a state someone can act on.** If an upload attempt fails and you’ve already decided to retry, publish `.retrying`. Publishing `.failed` first can make a reader stop listening. Record the failed attempt separately if its reason matters. [Why keeping only the newest update can still surprise you](Research/ReadingState.md#what-can-a-reader-act-on)
+
 ### Observable state
 
 [Observation ships with Swift](https://github.com/swiftlang/swift/blob/swift-6.4.0-RELEASE/stdlib/public/Observation/Sources/Observation/CMakeLists.txt#L13-L40). A command-line program or server can observe a model without a UI framework. `@Observable` tracks property accesses. Synchronization still belongs to the model's owner.

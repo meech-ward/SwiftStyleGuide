@@ -7,6 +7,9 @@ This tracks changes a reader or a project adopting the guide might care about. T
 ## Unreleased
 
 - Clarified [when an operation finishes](STYLE_GUIDE.md#operations). Added [direct navigation and shared menu checks](APPLE.md#6-review-the-actual-experience) and a [search that stops before the reply arrives](Examples/LatestSearch.swift).
+- Fixed a terminal prompt that could stall `sam-swift` after a failed download. [Update the installed skill](README.md#use-it-with-your-agent) to get the fix.
+- Added [CI guidance](Research/ContinuousIntegration.md#check-that-the-right-thing-ran) for missing tests and different dependency versions in the app and its tests.
+- Clarified [what to publish when retrying](Research/ReadingState.md#what-can-a-reader-act-on) so a consumer can safely decide when to stop.
 - Added a [window reopening check](APPLE.md#4-match-work-to-the-lifetime-that-needs-it) for saved selections after an explicit stop.
 - Clarified when a [function argument](Swift/ProtocolsAndDependencies.md#if-i-only-need-one-function-give-me-the-function) needs `@Sendable` and why the caller’s cancellation flag can differ from a thrown cancellation.
 - Added [a snapshot and subscription example](Examples/CurrentAndChanges.swift). Clarified how to target delayed commands, apply a fallback after a successful lookup and test the installation instructions in a fresh consumer.

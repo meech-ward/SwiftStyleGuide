@@ -47,7 +47,8 @@ refresh() {
 
   # No shared writer lock. Even a killed download leaves the previous pointer intact.
   stage=$(mktemp -d copy.XXXXXXXX) || return 1
-  trap 'rm -R "./$stage"' EXIT
+  # An incomplete clone can contain read-only Git objects. Never prompt on cleanup.
+  trap 'rm -rf "./${stage:?}"' EXIT
   trap 'exit 1' HUP INT TERM
   remote clone --quiet --branch main --single-branch --depth 1 --no-tags "$url" "$stage/files" || return 1
   complete "$stage/files" || { echo "Downloaded guide is incomplete." >&2; return 1; }
