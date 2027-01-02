@@ -332,6 +332,8 @@ Use the result to decide whether the operation succeeded. Test a failure after t
 
 Name the step that actually finished. If `try await save(document)` returns as soon as a queue accepts the request, the caller might close the document before the write succeeds. Call that step `enqueueSave(document)`. Show how a caller can wait for the write and handle a failure.
 
+A service can save and then lose its reply. When it changes what a caller should do next, [distinguish an unconfirmed save from a refusal](Research/ReviewedEdits.md#what-did-the-reply-prove).
+
 Return a job when callers need to manage work with its own [identity or lifetime](#7-give-work-an-owner-and-an-end). For example, `let job = try await startExport(report)` can mean a queue accepted the export. Let a caller retrieve the outcome even if the job finished before it started waiting. Specify who can cancel the work and what happens when one caller stops waiting.
 
 ## 6. Choose isolation and concurrency separately
@@ -353,6 +355,7 @@ Start with the owner of mutable data. Then decide which work can usefully overla
 ### Protect the whole operation
 
 - Keep read, decision and mutation together when they form one change. Locking a getter and a setter individually can still lose an increment. Keep lock scopes short. Avoid suspension and calls to arbitrary client code while holding a lock.
+- If an edit depends on what someone saw, [carry that condition to the writer](Research/ReviewedEdits.md). Make `basedOn` required in `Edit(value: 12, basedOn: original.revision)`. The store checks the revision as part of the update. If it’s stale or an older client omitted it, ask for a new decision. A background refresh can’t make that decision for the user.
 - An actor can process other work while a method is suspended. After `await`, recheck the assumptions that matter. If only the latest submission counts, give each one an identity when the caller submits it. Check that identity immediately before publishing success, failure or a change to the loading state. [Submit the same search twice](Examples/LatestSearch.swift) to see why comparing query text is insufficient.
 - Pass immutable, `Sendable` values across boundaries where possible. Keep framework references in the domain that owns them. Avoid `@unchecked Sendable`, `nonisolated(unsafe)`, and blanket `@preconcurrency` imports as diagnostic fixes. Document the actual synchronization guarantee if an interoperability boundary needs an exception.
 - Actors serialize access to their isolated state. They do not promise a dedicated thread or first-in, first-out execution of independently scheduled tasks. When order matters, preserve it at the source and test it.

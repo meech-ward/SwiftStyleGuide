@@ -6,6 +6,7 @@ This tracks changes a reader or a project adopting the guide might care about. T
 
 ## Unreleased
 
+- Added a [runnable example](Examples/ReviewedEdit.swift) of two windows editing one limit. [Which edit did I approve?](Research/ReviewedEdits.md) explains how to protect a draft and what to tell someone when a reply goes missing.
 - Clarified [when an operation finishes](STYLE_GUIDE.md#operations). Added [direct navigation and shared menu checks](APPLE.md#6-review-the-actual-experience) and a [search that stops before the reply arrives](Examples/LatestSearch.swift).
 - Fixed a terminal prompt that could stall `sam-swift` after a failed download. [Update the installed skill](README.md#use-it-with-your-agent) to get the fix.
 - Added [CI guidance](Research/ContinuousIntegration.md#check-that-the-right-thing-ran) for missing tests and different dependency versions in the app and its tests.
