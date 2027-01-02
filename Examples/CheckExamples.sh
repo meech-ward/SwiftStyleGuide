@@ -13,6 +13,7 @@ fi
 flags=(-swift-version 6 -enable-upcoming-feature ApproachableConcurrency -warnings-as-errors)
 samples=(
   FirstTen LanguageChoices CurrentAndChanges OrderedCallbacks LocalFailure LatestSearch
+  ReviewedEdit
   DeferredCommands ReadingState ImportProgress BackupState
 )
 for mode in -Onone -O; do

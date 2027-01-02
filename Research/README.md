@@ -10,6 +10,7 @@ In [this experiment](../Examples/OrderedCallbacks.swift), both callbacks handed 
 
 ## Pick a question
 
+- [Is this still the edit I approved?](ReviewedEdits.md) Which version to send, where to check it and what a lost reply leaves open.
 - [How can two correct reads produce the wrong answer?](ReadingState.md) What a snapshot gives you and how a reader can accidentally keep its owner alive.
 - [Do I need a serial queue or a custom executor?](CallbacksAndQueues.md) How to preserve callback order, capture changing values, and avoid starting work on a closed connection.
 - [Who owns navigation and screen state?](NavigationAndPresentation.md) What Back should do after a deep link, a cancelled swipe, or a change of account.

@@ -154,6 +154,8 @@ Introduce a feature model when it owns decisions such as validating a draft, coo
 
 A feature model can also reconcile a user's request with device state. For a hardware toggle, the requested setting, the setting the device confirmed and a pending operation are separate facts. Reverting an optimistic toggle on failure must not trigger another device write.
 
+If a save reply goes missing, show what you know. “The limit is now 12” may be true even when “Your save succeeded” is a guess. After reconnecting, refresh the reading and [keep the draft separate](Research/ReviewedEdits.md). If the values match, let the person finish without sending another command. If the item is gone, let them copy their draft and close the editor.
+
 See Apple's guidance on [model data](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app), [State](https://developer.apple.com/documentation/swiftui/state) and [Bindable](https://developer.apple.com/documentation/swiftui/bindable).
 
 ### Choose between arguments and the environment
