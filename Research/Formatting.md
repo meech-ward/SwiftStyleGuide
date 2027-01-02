@@ -70,6 +70,6 @@ diff -u "$scratch/expected.swift" "$scratch/Sources/Sample.swift"
 
 In the Swift 6.4 trial, Xcode 27.1's editor, both installed command-line toolchains and SourceKit-LSP agreed on this sample. The language server was tested directly. Individual editor extensions can still choose a different provider.
 
-If results differ, check `swift --version` and run `swift format dump-configuration --effective` from the source file's directory. A [nearer config or an explicit override](https://github.com/swiftlang/swift-format#configuration) can change the result. On macOS, `xcrun --find swift-format` identifies the selected executable.
+If results differ, check `swift --version` and run `swift format dump-configuration --effective` from the source file's directory. A [nearer config or an explicit override](https://github.com/swiftlang/swift-format#configuring-the-command-line-tool) can change the result. On macOS, `xcrun --find swift-format` identifies the selected executable.
 
 Review a formatter change in its own diff. Some defaults also edit Swift declarations. For example, the tested formatter moved `public` from an extension to its member. A file that formats identically twice can still receive lint warnings. Decide which diagnostics block a merge separately.
